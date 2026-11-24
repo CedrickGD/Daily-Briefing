@@ -148,7 +148,7 @@ fun OnboardingSheet(
             val edition = settings?.edition
             OnboardingStep(number = 2, title = strings.editionTitle, text = strings.editionText, done = false) {
                 if (edition != null) {
-                    NewsEditionRows(edition = edition, onOpenRegion = { regionsOpen = true }, onOpenLanguage = { languagesOpen = true }, explain = false)
+                    NewsEditionRows(edition = edition, onOpenRegion = { regionsOpen = true }, onOpenLanguage = { languagesOpen = true })
                 }
             }
 

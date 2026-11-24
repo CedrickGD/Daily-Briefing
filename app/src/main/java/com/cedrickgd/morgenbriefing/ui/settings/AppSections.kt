@@ -44,32 +44,32 @@ import com.cedrickgd.morgenbriefing.util.Links
 internal fun AppHeaderCard(installedVersion: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val strings = settingsStrings()
-    GlassCard(modifier.fillMaxWidth()) {
+    GlassCard(modifier.fillMaxWidth(), contentPadding = SettingsCardPadding) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(Brush.linearGradient(listOf(Color(0xFFFFD27A), Color(0xFFF08A3C), colors.primary))),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.WbSunny, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
+                Icon(Icons.Rounded.WbSunny, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
             }
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(commonStrings().appName, style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
+                Text(commonStrings().appName, style = MaterialTheme.typography.titleLarge.copy(fontFamily = MaterialTheme.typography.headlineSmall.fontFamily), color = colors.onSurface)
                 Text(
                     text = strings.version(installedVersion.removeSuffix("-debug")) + if (BuildConfig.DEBUG) " · ${strings.testBuild}" else "",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
             }
         }
         Text(
             text = strings.aboutApp,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
-            modifier = Modifier.padding(top = 14.dp),
+            modifier = Modifier.padding(top = 8.dp),
         )
     }
 }
@@ -85,11 +85,11 @@ internal fun LinksCard(onOpen: (String) -> Unit, modifier: Modifier = Modifier) 
         AppLink(Icons.Rounded.RssFeed, strings.linkNews, strings.linkNewsText, Links.SOURCE_CODE + "#quellen"),
         AppLink(Icons.Rounded.Code, strings.linkCode, Links.SOURCE_CODE.removePrefix("https://"), Links.SOURCE_CODE),
     )
-    GlassCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 8.dp)) {
+    GlassCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 6.dp)) {
         links.forEachIndexed { index, link ->
             if (index > 0) {
                 HorizontalDivider(
-                    modifier = Modifier.padding(start = 72.dp, end = 20.dp),
+                    modifier = Modifier.padding(start = 60.dp, end = 16.dp),
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                 )
             }
@@ -97,12 +97,12 @@ internal fun LinksCard(onOpen: (String) -> Unit, modifier: Modifier = Modifier) 
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(role = Role.Button, onClickLabel = strings.openWebsite) { onOpen(link.url) }
-                    .heightIn(min = 64.dp)
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconTile(link.icon, size = 36.dp, tint = MaterialTheme.colorScheme.secondary)
-                Spacer(Modifier.width(16.dp))
+                IconTile(link.icon, size = RowTileSize, tint = MaterialTheme.colorScheme.secondary)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(link.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                     Text(link.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -128,6 +128,6 @@ internal fun SettingsFooter(modifier: Modifier = Modifier) {
         textAlign = TextAlign.Center,
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 28.dp, bottom = 8.dp),
+            .padding(top = 20.dp, bottom = 8.dp),
     )
 }

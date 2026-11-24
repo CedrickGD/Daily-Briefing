@@ -40,7 +40,6 @@ import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.PinDrop
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -88,9 +87,9 @@ import java.util.Locale
 
 /**
  * Settings "Sprache & Region", first card: three choices that never change one another – the
- * app language (applies at once), the news region (flag and country; tap → picker sheet) and
- * the news language (tap → picker sheet) – and, for Germany in German, the Bundesland of the
- * "Region" topic.
+ * app language (a row with the language on the right; a tap opens the pills, and a pick applies
+ * at once), the news region (flag and country; tap → picker sheet) and the news language (tap →
+ * picker sheet) – and, for Germany in German, the Bundesland of the "Region" topic.
  */
 @Composable
 internal fun LanguageEditionCard(
@@ -103,19 +102,25 @@ internal fun LanguageEditionCard(
 ) {
     val strings = regionStrings()
     val colors = MaterialTheme.colorScheme
-    GlassCard(modifier = modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(Icons.Rounded.Translate)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Overline(strings.appLanguage)
-                Text(strings.appLanguageHint, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-            }
+    var languageOpen by rememberSaveable { mutableStateOf(false) }
+    GlassCard(modifier = modifier.fillMaxWidth(), contentPadding = SettingsRowsPadding) {
+        DisclosureRow(
+            title = strings.appLanguage,
+            value = settings.uiLanguage?.nativeName ?: strings.followPhone,
+            expanded = languageOpen,
+            onToggle = { languageOpen = !languageOpen },
+            leading = { IconTile(Icons.Rounded.Translate, size = RowTileSize) },
+        ) {
+            LanguagePills(selected = settings.uiLanguage, onSelect = onLanguage)
+            Text(
+                text = strings.appLanguageHint,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
         }
-        Spacer(Modifier.height(12.dp))
-        LanguagePills(selected = settings.uiLanguage, onSelect = onLanguage)
 
-        HorizontalDivider(Modifier.padding(vertical = 16.dp), color = colors.onSurface.copy(alpha = 0.08f))
+        RowDivider(Modifier.padding(bottom = 4.dp))
 
         NewsEditionRows(edition = settings.edition, onOpenRegion = onOpenNewsRegion, onOpenLanguage = onOpenNewsLanguage)
 
@@ -126,10 +131,12 @@ internal fun LanguageEditionCard(
         ) {
             val region = remember(settings.region) { Regions.byKey(settings.region) }
             Column {
-                HorizontalDivider(Modifier.padding(vertical = 14.dp), color = colors.onSurface.copy(alpha = 0.08f))
+                RowDivider(Modifier.padding(top = 4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconTile(Icons.Rounded.Map, tint = colors.tertiary)
-                    Spacer(Modifier.width(14.dp))
+                    if (!crampedRows()) {
+                        IconTile(Icons.Rounded.Map, size = RowTileSize, tint = colors.tertiary)
+                        Spacer(Modifier.width(12.dp))
+                    }
                     ValueRow(
                         label = strings.region,
                         value = "${region.name} · ${region.feeds.joinToString(", ") { it.name }}",
@@ -169,8 +176,7 @@ internal fun LanguagePills(selected: AppLanguage?, onSelect: (AppLanguage?) -> U
 
 /**
  * The news region and the news language as two rows of their own (settings and first start),
- * and one line on what the pair reads: independent choices ([explain]; the first-start step
- * says so itself), or – where Google News has no edition of the country in that language –
+ * and, only where Google News has no edition of the country in that language, one line saying
  * that the app searches for the country instead.
  */
 @Composable
@@ -179,7 +185,6 @@ internal fun NewsEditionRows(
     onOpenRegion: () -> Unit,
     onOpenLanguage: () -> Unit,
     modifier: Modifier = Modifier,
-    explain: Boolean = true,
 ) {
     val strings = regionStrings()
     val lang = LocalAppLanguage.current
@@ -190,27 +195,22 @@ internal fun NewsEditionRows(
             label = strings.newsRegion,
             value = region.name,
             onClick = onOpenRegion,
-            tile = { FlagTile(region.flag, size = 48.dp) },
+            tile = { FlagTile(region.flag, size = 44.dp) },
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(2.dp))
         ChoiceRow(
             label = strings.newsLanguage,
             value = language.nativeName,
             detail = language.name.takeIf { !it.equals(language.nativeName, ignoreCase = true) },
             onClick = onOpenLanguage,
-            tile = { LanguageTile(language.language, size = 48.dp) },
+            tile = { LanguageTile(language.language, size = 44.dp) },
         )
-        val hint = when {
-            !edition.isNative -> strings.newsSearchedHint(region.name, EditionLabels.languageInSentence(edition.language, lang))
-            explain -> strings.newsEditionHint
-            else -> null
-        }
-        if (hint != null) {
+        if (!edition.isNative) {
             Text(
-                text = hint,
+                text = strings.newsSearchedHint(region.name, EditionLabels.languageInSentence(edition.language, lang)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 6.dp, bottom = 6.dp),
             )
         }
     }
@@ -238,12 +238,12 @@ private fun ChoiceRow(
             .semantics(mergeDescendants = true) {
                 contentDescription = if (detail == null) "$label: $value" else "$label: $value, $detail"
             }
-            .heightIn(min = 60.dp)
+            .heightIn(min = 56.dp)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         tile()
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             // An overline that may take a second line: "Région des actualités" beside "Changer" on a narrow phone.
             val locale = LocalAppLanguage.current.locale
@@ -339,19 +339,29 @@ internal fun LocalNewsCard(
     val lang = LocalAppLanguage.current
     val colors = MaterialTheme.colorScheme
     val rows = remember(settings.localPlaces, settings.followed, settings.edition) { LocalPlaces.rows(settings) }
-    GlassCard(modifier = modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(Icons.Rounded.PinDrop, tint = Color(Topics.LOCAL_SEED))
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Overline(strings.localNews)
-                Text(strings.localNewsHint, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
+    GlassCard(modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp)) {
+        // How local news works is one tap away, not a paragraph above the list.
+        Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!crampedRows()) {
+                IconTile(Icons.Rounded.PinDrop, size = RowTileSize, tint = Color(Topics.LOCAL_SEED))
+                Spacer(Modifier.width(12.dp))
             }
+            Text(
+                text = strings.localNews,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            InfoButton(about = strings.localNews, open = infoOpen, onToggle = { infoOpen = !infoOpen })
         }
+        InfoText(strings.localNewsHint, visible = infoOpen)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp)
+                .padding(top = 2.dp)
                 .then(if (reduceMotion) Modifier else Modifier.animateContentSize()),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -362,8 +372,8 @@ internal fun LocalNewsCard(
                     color = colors.onSurfaceVariant,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .lamina()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .lamina(GlassShapes.chip)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                 )
             }
             rows.forEach { row ->
@@ -380,7 +390,7 @@ internal fun LocalNewsCard(
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
         GlassPillButton(text = strings.addPlace, onClick = onAddPlace, icon = Icons.Rounded.Add, style = PillStyle.Tonal)
     }
 }
@@ -393,11 +403,11 @@ private fun LocalPlaceRow(name: String, flag: String, detail: String, followed: 
         modifier = Modifier
             .fillMaxWidth()
             .lamina(RoundedCornerShape(18.dp), strong = followed)
-            .heightIn(min = 64.dp)
-            .padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            .heightIn(min = 56.dp)
+            .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FlagTile(flag, size = 40.dp)
+        FlagTile(flag, size = 36.dp)
         Spacer(Modifier.width(12.dp))
         Column(
             Modifier

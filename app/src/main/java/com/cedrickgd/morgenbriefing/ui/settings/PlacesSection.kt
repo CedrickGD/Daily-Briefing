@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -90,7 +91,7 @@ internal fun PlacesSection(
     modifier: Modifier = Modifier,
 ) {
     val strings = regionStrings()
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SettingsCardGap)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -148,47 +149,51 @@ private fun PlaceCard(
         },
         onClick = onClick,
         onClickLabel = regionStrings().changePlace,
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Overline(overline)
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = name,
-            style = MaterialTheme.typography.titleLarge.copy(fontFamily = MaterialTheme.typography.headlineSmall.fontFamily),
+            style = MaterialTheme.typography.titleMedium.copy(fontFamily = MaterialTheme.typography.headlineSmall.fontFamily),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.weight(1f))
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(8.dp))
         if (weather != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Emoji(weather.emoji, size = 26.sp)
-                Spacer(Modifier.width(8.dp))
+                Emoji(weather.emoji, size = 20.sp)
+                Spacer(Modifier.width(6.dp))
                 Text(
                     text = weather.temp,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-            }
-            Text(
-                text = weather.caption,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else if (loading) {
-            // Same rhythm as the loaded state, so nothing jumps when the weather arrives.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(26.dp).lamina(CircleShape))
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(width = 54.dp, height = 30.dp).lamina(GlassShapes.chip))
+                Text(
+                    text = weather.caption,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
             }
-            Spacer(Modifier.height(6.dp))
-            Box(Modifier.size(width = 72.dp, height = 12.dp).lamina(CircleShape))
+        } else if (loading) {
+            // Same height as the loaded line, so nothing jumps when the weather arrives.
+            Row(Modifier.heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(20.dp).lamina(CircleShape))
+                Spacer(Modifier.width(6.dp))
+                Box(Modifier.size(width = 44.dp, height = 22.dp).lamina(GlassShapes.chip))
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(width = 48.dp, height = 10.dp).lamina(CircleShape))
+            }
         } else {
             Text(
                 text = regionStrings().weatherUnavailable,
@@ -199,7 +204,7 @@ private fun PlaceCard(
     }
 }
 
-/** The day window: "10–18 Uhr" in serif and a range slider whose thumbs are a rising and a setting sun. */
+/** The day window: its name and place, "10–18 Uhr" in serif on the right, and a range slider whose thumbs are a rising and a setting sun. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DayWindowCard(start: Int, end: Int, placeName: String, onCommit: (Int, Int) -> Unit) {
@@ -224,24 +229,26 @@ private fun DayWindowCard(start: Int, end: Int, placeName: String, onCommit: (In
     val onTouchEnd = remember { { how: TouchEnd -> finishTouch(how) } }
     val strings = regionStrings()
     val lang = LocalAppLanguage.current
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
+    GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = SettingsCardPadding) {
+        // No icon tile here: the sun knobs below are the card's colour, and the name needs the width.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(Icons.Rounded.WbTwilight, tint = Color(0xFFE8744A))
-            Spacer(Modifier.width(14.dp))
-            Overline(strings.dayWindow)
+            Column(Modifier.weight(1f)) {
+                Text(strings.dayWindow, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    text = strings.dayWindowFor(placeName),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = DayWindow.label(range.first, range.second, lang),
+                style = MaterialTheme.typography.titleLarge.copy(fontFamily = MaterialTheme.typography.headlineSmall.fontFamily),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+            )
         }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = DayWindow.label(range.first, range.second, lang),
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = strings.dayWindowFor(placeName),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(10.dp))
         RangeSlider(
             value = range.first.toFloat()..range.second.toFloat(),
             onValueChange = { value ->

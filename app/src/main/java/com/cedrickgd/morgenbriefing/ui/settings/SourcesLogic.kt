@@ -54,6 +54,9 @@ internal data class TopicSourcesGroup(
     val hiddenUnreadable: Int,
 )
 
+/** The sources of all topics in two numbers: switched on, and failing among those. */
+internal data class SourcesOverview(val active: Int, val failing: Int)
+
 internal object SourcesLogic {
 
     /** At most this many terms of a search are shown. */
@@ -147,6 +150,16 @@ internal object SourcesLogic {
             is SourceHealth.Ok -> s.articles(health.count)
             is SourceHealth.Failed -> s.feedError(health.error, health.httpCode)
         }
+    }
+
+    /**
+     * The section at a glance, for the row that hides the topics: how many sources are switched
+     * on over all [groups] (a source two topics share counts once) and how many of those failed
+     * their last fetch ([status] by source id).
+     */
+    fun overview(groups: List<TopicSourcesGroup>, disabled: Set<String>, status: Map<String, SourceStatus>): SourcesOverview {
+        val on = groups.flatMap { it.sources }.filter { it.id !in disabled }.distinctBy { it.id }
+        return SourcesOverview(active = on.size, failing = on.count { health(status[it.id]) is SourceHealth.Failed })
     }
 
     /** The one-line summary of a topic's row: "4 Quellen", "3 von 4 Quellen an", plus hints. */

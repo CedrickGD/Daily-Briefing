@@ -1,9 +1,11 @@
 package com.cedrickgd.morgenbriefing.ui.settings
 
 import androidx.compose.runtime.Immutable
+import com.cedrickgd.morgenbriefing.data.model.AppSettings
 import com.cedrickgd.morgenbriefing.i18n.AppLanguage
 import com.cedrickgd.morgenbriefing.i18n.SettingsStrings
 import com.cedrickgd.morgenbriefing.util.SystemStatus
+import java.time.ZonedDateTime
 
 /*
  * Pure logic behind the status hero of Settings (docs/DESIGN.md §7, Einstellungen 1):
@@ -81,4 +83,20 @@ internal fun heroText(enabled: Boolean, items: List<StatusItem>, day: String, ti
         s.heroProblems(problems.size)
     }
     return HeroText(title = title, subtitle = subtitle, ready = false)
+}
+
+/**
+ * The status of the morning notification in words for [settings] right [now]: ready for the
+ * next briefing, almost ready (with what is missing), or switched off. The status card shows
+ * title and subtitle; the settings list shows the title under "Morgenbriefing".
+ */
+internal fun briefingStatus(settings: AppSettings, items: List<StatusItem>, now: ZonedDateTime, lang: AppLanguage): HeroText {
+    val next = nextBriefingAt(now, settings.notifyHour, settings.notifyMinute)
+    return heroText(
+        enabled = settings.notificationsEnabled,
+        items = items,
+        day = dayWord(now, next, lang),
+        time = clockLabel(settings.notifyHour, settings.notifyMinute),
+        lang = lang,
+    )
 }

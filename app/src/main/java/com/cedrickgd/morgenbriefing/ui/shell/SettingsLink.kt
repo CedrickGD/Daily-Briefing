@@ -8,23 +8,23 @@ import androidx.compose.runtime.staticCompositionLocalOf
 
 /** A place in the settings that another screen can send the user to. */
 enum class SettingsTarget {
-    /** "Orte & Zeitfenster", with the picker for the home place open. */
+    /** The "Wetter" page, with the picker for the home place open. */
     HOME_PLACE,
 
-    /** The "Themen" section (custom topics live there too). */
+    /** The "Deine Themen" page (custom topics live there too). */
     TOPICS,
 
-    /** The "Quellen" section (feeds per topic, region, own feeds). */
+    /** The "Quellen" page (feeds per topic, own feeds). */
     SOURCES,
 
-    /** The switches for the weather blocks of "Heute" (day curve, clothing, warnings). */
+    /** The "Wetter" page at the switches for the weather blocks of "Heute" (day curve, clothing, warnings). */
     WEATHER_BLOCKS,
 }
 
 /**
- * Deep links into the settings page: a screen asks for a [SettingsTarget] right before it
- * switches to "Einstellungen" (its `onOpenSettings`), and the settings page scrolls there — and
- * opens the matching dialog — as soon as it is on screen. Provided by the shell via
+ * Deep links into the settings: a screen asks for a [SettingsTarget], and the navigation host
+ * opens the page of its settings category over that screen, at the right spot (scrolled to the
+ * switches, or with the matching sheet open). Back returns to the screen. Provided by the shell via
  * [LocalSettingsLink]; the default instance keeps screens working in isolation (previews).
  */
 @Stable

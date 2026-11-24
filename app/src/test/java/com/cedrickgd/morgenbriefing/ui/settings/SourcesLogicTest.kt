@@ -141,4 +141,26 @@ class SourcesLogicTest {
         val paused = group.copy(followed = false, sources = emptyList())
         assertEquals("Noch keine Quelle – füge eine hinzu · nicht im Feed", SourcesLogic.summary(paused, emptySet(), AppLanguage.DE))
     }
+
+    @Test
+    fun `the overview counts the sources that are on once and the failing ones among them`() {
+        val groups = SourcesLogic.groups(german, emptySet(), AppLanguage.DE)
+        val all = groups.flatMap { it.sources }.distinctBy { it.id }
+        assertTrue(all.size >= 4)
+
+        val everythingOn = SourcesLogic.overview(groups, emptySet(), emptyMap())
+        assertEquals(SourcesOverview(active = all.size, failing = 0), everythingOn)
+
+        val off = all[0].id
+        val broken = all[1].id
+        val fine = all[2].id
+        val status = mapOf(
+            // A failing source that is switched off is nobody's problem.
+            off to SourceStatus(off, "a", ok = false, error = "NOT_FOUND:404"),
+            broken to SourceStatus(broken, "b", ok = false, error = "NOT_FOUND:404"),
+            fine to SourceStatus(fine, "c", ok = true, count = 20),
+        )
+        assertEquals(SourcesOverview(active = all.size - 1, failing = 1), SourcesLogic.overview(groups, setOf(off), status))
+        assertEquals(SourcesOverview(active = 0, failing = 0), SourcesLogic.overview(emptyList(), emptySet(), status))
+    }
 }

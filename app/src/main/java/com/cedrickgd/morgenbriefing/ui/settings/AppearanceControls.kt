@@ -46,7 +46,10 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,7 +73,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.cedrickgd.morgenbriefing.data.model.AccentId
@@ -87,7 +89,7 @@ import com.cedrickgd.morgenbriefing.ui.theme.AccentScheme
 import com.cedrickgd.morgenbriefing.ui.theme.WarmNeutrals
 
 /**
- * Settings section 3 "Darstellung": theme previews, the accent pearls and the effects
+ * Settings section "Darstellung": theme previews, the accent pearls and, as a row that opens, the effects
  * (automatic by the phone, full, light) with a line saying what automatic picks here and why.
  */
 @Composable
@@ -102,18 +104,42 @@ internal fun AppearanceCard(
     modifier: Modifier = Modifier,
 ) {
     val strings = settingsStrings()
-    GlassCard(modifier = modifier.fillMaxWidth()) {
+    var effectsOpen by rememberSaveable { mutableStateOf(false) }
+    GlassCard(modifier = modifier.fillMaxWidth(), contentPadding = SettingsCardPadding) {
         Overline(strings.modeOverline)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
         ThemePreviewRow(selected = themeMode, accent = accent, onSelect = onThemeMode)
-        Spacer(Modifier.height(24.dp))
-        Overline(strings.accentOverline)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(16.dp))
+        // The name of the chosen colour stands beside the label, not on a line of its own.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Overline(strings.accentOverline, modifier = Modifier.weight(1f))
+            AnimatedContent(
+                targetState = strings.accentName(effectiveAccent(accent)),
+                transitionSpec = {
+                    (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut())
+                },
+                contentAlignment = Alignment.CenterEnd,
+                label = "accentName",
+            ) { name ->
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = MaterialTheme.typography.headlineSmall.fontFamily),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+            }
+        }
+        Spacer(Modifier.height(4.dp))
         AccentOrbs(selected = accent, onSelect = onAccent)
-        Spacer(Modifier.height(24.dp))
-        Overline(strings.effectsOverline)
-        Spacer(Modifier.height(8.dp))
-        EffectsChoice(selected = effects, deviceTier = deviceTier, onSelect = onEffects)
+        RowDivider(Modifier.padding(top = 8.dp))
+        DisclosureRow(
+            title = strings.effectsOverline,
+            value = strings.effectsMode(effects),
+            expanded = effectsOpen,
+            onToggle = { effectsOpen = !effectsOpen },
+        ) {
+            EffectsChoice(selected = effects, deviceTier = deviceTier, onSelect = onEffects)
+        }
     }
 }
 
@@ -193,12 +219,12 @@ private fun ThemePreviewRow(selected: ThemeMode, accent: AccentId, onSelect: (Th
                             onSelect(mode)
                         },
                     )
-                    .padding(top = 12.dp, bottom = 10.dp),
+                    .padding(top = 10.dp, bottom = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Canvas(
                     Modifier
-                        .size(width = 58.dp, height = 108.dp)
+                        .size(width = 48.dp, height = 88.dp)
                         .clearAndSetSemantics { },
                 ) {
                     when (mode) {
@@ -216,7 +242,7 @@ private fun ThemePreviewRow(selected: ThemeMode, accent: AccentId, onSelect: (Th
                         }
                     }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (isSelected) {
                         Icon(
@@ -348,8 +374,8 @@ private fun DrawScope.drawMiniPhone(c: MiniPhoneColors) {
 }
 
 /**
- * The accent colors as large pearls in a grid; a ring glides to the chosen one and its name
- * appears below. "Material You" (Android 12+) shows the wallpaper color with a palette mark.
+ * The accent colors as pearls in a grid; a ring glides to the chosen one (its name stands
+ * beside the label above). "Material You" (Android 12+) shows the wallpaper color with a palette mark.
  */
 @Composable
 private fun AccentOrbs(selected: AccentId, onSelect: (AccentId) -> Unit) {
@@ -438,25 +464,6 @@ private fun AccentOrbs(selected: AccentId, onSelect: (AccentId) -> Unit) {
             )
         }
     }
-    AnimatedContent(
-        targetState = strings.accentName(current),
-        transitionSpec = {
-            (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut())
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp),
-        contentAlignment = Alignment.Center,
-        label = "accentName",
-    ) { name ->
-        Text(
-            text = name,
-            style = MaterialTheme.typography.titleMedium.copy(fontFamily = MaterialTheme.typography.headlineSmall.fontFamily),
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center,
-        )
-    }
 }
 
 /** A glossy pearl: light from the top left, deeper color at the rim, a small highlight. */
@@ -487,7 +494,7 @@ private fun DrawScope.drawPearl(color: Color) {
 }
 
 private const val ORB_COLUMNS = 4
-private val ORB_SIZE = 46.dp
-private val RING_SIZE = 58.dp
-private val TOUCH_SIZE = 56.dp
-private val ROW_HEIGHT = 66.dp
+private val ORB_SIZE = 40.dp
+private val RING_SIZE = 50.dp
+private val TOUCH_SIZE = 48.dp
+private val ROW_HEIGHT = 54.dp

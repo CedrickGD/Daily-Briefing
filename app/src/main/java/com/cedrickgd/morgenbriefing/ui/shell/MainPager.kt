@@ -120,7 +120,6 @@ internal fun MainPager(
                     MainPage.TODAY -> TodayScreen(
                         contentPadding = contentPadding,
                         openTodaySignal = openTodaySignal,
-                        onOpenSettings = { navigator.showPage(MainPage.SETTINGS) },
                         onOpenArticle = { navigator.openArticle(entry, it.item) },
                         onOpenSearch = { navigator.openSearch() },
                         onOpenDiscover = { categoryId -> navigator.openDiscover(categoryId) },
@@ -132,8 +131,7 @@ internal fun MainPager(
 
                     MainPage.SETTINGS -> SettingsScreen(
                         contentPadding = contentPadding,
-                        onOpenDiscover = { navigator.openDiscover() },
-                        onOpenHistory = { navigator.openHistory() },
+                        onOpenCategory = { category -> navigator.openSettings(category.name) },
                     )
                 }
             }

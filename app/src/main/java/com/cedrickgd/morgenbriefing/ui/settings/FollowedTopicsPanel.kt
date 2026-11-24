@@ -126,9 +126,9 @@ internal fun FollowedTopicsPanel(
     val paused = remember(settings) { FollowedTopics.paused(settings) }
     val canRemove = followed.size > 1
 
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SettingsCardGap)) {
         DiscoverBanner(onClick = actions.onOpenDiscover)
-        GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 16.dp)) {
+        GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)) {
             Column(Modifier.padding(horizontal = 8.dp)) {
                 Text(strings.followingCount(followed.size), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 Text(
@@ -137,7 +137,7 @@ internal fun FollowedTopicsPanel(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
             FollowedList(
                 topics = followed,
                 settings = settings,
@@ -149,7 +149,7 @@ internal fun FollowedTopicsPanel(
                 actions = actions,
             )
             if (paused.isNotEmpty()) {
-                Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 18.dp)) {
+                Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 12.dp)) {
                     Overline(strings.paused)
                     Text(strings.pausedHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -160,7 +160,7 @@ internal fun FollowedTopicsPanel(
                     }
                 }
             }
-            Row(Modifier.padding(start = 8.dp, top = 14.dp)) {
+            Row(Modifier.padding(start = 8.dp, top = 8.dp)) {
                 GlassPillButton(text = strings.customTopic, onClick = actions.onAddTopic, icon = Icons.Rounded.Add, style = PillStyle.Tonal)
             }
         }
@@ -185,28 +185,28 @@ private fun DiscoverBanner(onClick: () -> Unit) {
             .background(Brush.linearGradient(listOf(start, end)))
             .border(1.dp, Color.White.copy(alpha = if (dark) 0.12f else 0.35f), shape)
             .clickable(interactionSource = interaction, indication = ripple(color = Color.White), role = Role.Button, onClick = onClick)
-            .heightIn(min = 88.dp)
-            .padding(horizontal = 20.dp, vertical = 18.dp),
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(52.dp)
+                .size(40.dp)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.22f))
                 .border(1.dp, Color.White.copy(alpha = 0.4f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Explore, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+            Icon(Icons.Rounded.Explore, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
         }
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = strings.discover,
-                style = MaterialTheme.typography.titleLarge.copy(fontFamily = MaterialTheme.typography.headlineSmall.fontFamily),
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = MaterialTheme.typography.headlineSmall.fontFamily),
                 color = Color.White,
             )
-            Text(text = strings.discoverHint, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.88f))
+            Text(text = strings.discoverHint, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.92f))
         }
         Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
     }
@@ -439,7 +439,7 @@ private fun FollowedRow(
                 }
             }
             .heightIn(min = ROW_MIN_HEIGHT)
-            .padding(end = 2.dp, top = 6.dp, bottom = 6.dp),
+            .padding(end = 2.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -461,7 +461,7 @@ private fun FollowedRow(
         ) {
             Icon(Icons.Rounded.DragIndicator, contentDescription = null, tint = colors.onSurfaceVariant)
         }
-        TopicBadge(topic, diameter = 42.dp)
+        TopicBadge(topic, diameter = 36.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(topic.title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -504,5 +504,5 @@ private fun PausedRow(topic: Topic, settings: AppSettings, onFollow: () -> Unit)
     }
 }
 
-private val ROW_MIN_HEIGHT = 64.dp
-private val ROW_GAP = 6.dp
+private val ROW_MIN_HEIGHT = 56.dp
+private val ROW_GAP = 4.dp

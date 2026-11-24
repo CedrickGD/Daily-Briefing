@@ -207,7 +207,6 @@ private const val PREFETCH_SETTLE_MS = 350L
 fun TodayScreen(
     contentPadding: PaddingValues,
     openTodaySignal: Int,
-    onOpenSettings: () -> Unit,
     onOpenArticle: (FeedArticle) -> Unit,
     modifier: Modifier = Modifier,
     onOpenSearch: () -> Unit = {},
@@ -251,7 +250,6 @@ fun TodayScreen(
 
     val openSettingsAt: (SettingsTarget) -> Unit = { target ->
         settingsLink.request(target)
-        onOpenSettings()
     }
 
     val callbacks = TodayCallbacks(

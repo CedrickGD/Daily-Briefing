@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,15 +27,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.ShortText
+import androidx.compose.material.icons.automirrored.rounded.ShowChart
+import androidx.compose.material.icons.rounded.Checkroom
 import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material.icons.automirrored.rounded.ShortText
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material.icons.rounded.WbCloudy
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -44,7 +45,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,10 +83,11 @@ internal class FeedCardActions(
 )
 
 /**
- * Settings section "Feed": in the feed – how many articles a topic shows in "Für dich", how far
- * back the feed reaches, pictures, hiding read stories and the way to the read and hidden ones
- * ([readCount], [hiddenCount]); while reading – the in-app reader, readable-only articles and
- * preloading.
+ * Settings section "Feed", one card of rows: in the feed – how many articles a topic shows in
+ * "Für dich" (number and slider), how far back the feed reaches (value on the right, the options
+ * open in place), pictures, hiding read stories and the way to the read and hidden ones
+ * ([readCount], [hiddenCount]); while reading – the in-app reader, readable-only articles, long
+ * articles and preloading. What a switch does opens from its info button.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -93,18 +97,21 @@ internal fun FeedCard(settings: AppSettings, actions: FeedCardActions, modifier:
     // Local while dragging; follows the stored value whenever it changes.
     var size by remember(settings.sectionSize) { mutableIntStateOf(settings.sectionSize) }
     val haptics = LocalHapticFeedback.current
-    GlassCard(modifier = modifier.fillMaxWidth()) {
-        Overline(strings.inTheFeed, color = colors.primary)
-        Spacer(Modifier.height(10.dp))
-        Overline(strings.perTopic)
-        AnimatedContent(
-            targetState = size,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "sectionSize",
-        ) { value ->
-            Text(text = value.toString(), style = MaterialTheme.typography.displaySmall, color = colors.onSurface)
+    // The one choice whose options are open (they close each other): the card stays a list.
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    GlassCard(modifier = modifier.fillMaxWidth(), contentPadding = SettingsRowsPadding) {
+        GroupLabel(strings.inTheFeed)
+        Row(Modifier.heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(strings.perTopic, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
+            AnimatedContent(
+                targetState = size,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "sectionSize",
+            ) { value ->
+                Text(text = value.toString(), style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
+            }
         }
-        Text(text = strings.perTopicHint, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         Slider(
             value = size.toFloat(),
             onValueChange = {
@@ -117,45 +124,47 @@ internal fun FeedCard(settings: AppSettings, actions: FeedCardActions, modifier:
             steps = AppSettings.MAX_SECTION_SIZE - AppSettings.MIN_SECTION_SIZE - 1,
             thumb = { CalmSliderThumb() },
             track = { state -> CalmSliderTrack(state) },
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .semantics {
-                    contentDescription = strings.perTopicDescription
-                    stateDescription = size.toString()
-                },
+            modifier = Modifier.semantics {
+                contentDescription = strings.perTopicDescription
+                stateDescription = size.toString()
+            },
         )
-        Spacer(Modifier.height(16.dp))
-        Overline(strings.newsAgeOverline)
-        Spacer(Modifier.height(8.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.selectableGroup(),
+        DisclosureRow(
+            title = strings.newsAgeOverline,
+            value = strings.newsAge(settings.newsAge),
+            expanded = open == OPEN_AGE,
+            onToggle = { open = if (open == OPEN_AGE) null else OPEN_AGE },
+            leading = { IconTile(Icons.Rounded.DateRange, size = RowTileSize, tint = colors.secondary) },
         ) {
-            NewsAge.entries.forEach { age ->
-                ChoicePill(label = strings.newsAge(age), selected = age == settings.newsAge, onClick = { actions.onNewsAge(age) })
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.selectableGroup(),
+            ) {
+                NewsAge.entries.forEach { age ->
+                    ChoicePill(label = strings.newsAge(age), selected = age == settings.newsAge, onClick = { actions.onNewsAge(age) })
+                }
             }
+            Text(
+                text = strings.newsAgeHint,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
         }
-        Text(
-            text = strings.newsAgeHint,
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        Spacer(Modifier.height(8.dp))
         ToggleRow(
             title = strings.showImages,
-            subtitle = if (settings.showImages) strings.showImagesOn else strings.showImagesOff,
+            detail = if (settings.showImages) strings.showImagesOn else strings.showImagesOff,
             checked = settings.showImages,
             onCheckedChange = actions.onShowImages,
-            leading = { IconTile(Icons.Rounded.Image) },
+            leading = { IconTile(Icons.Rounded.Image, size = RowTileSize) },
         )
         ToggleRow(
             title = strings.hideRead,
-            subtitle = if (settings.hideRead) strings.hideReadOn else strings.hideReadOff,
+            detail = if (settings.hideRead) strings.hideReadOn else strings.hideReadOff,
             checked = settings.hideRead,
             onCheckedChange = actions.onHideRead,
-            leading = { IconTile(Icons.Rounded.VisibilityOff, tint = colors.tertiary) },
+            leading = { IconTile(Icons.Rounded.VisibilityOff, size = RowTileSize, tint = colors.tertiary) },
         )
         HistoryRow(
             title = strings.historyTitle,
@@ -163,42 +172,41 @@ internal fun FeedCard(settings: AppSettings, actions: FeedCardActions, modifier:
             onClick = actions.onOpenHistory,
         )
 
-        HorizontalDivider(Modifier.padding(vertical = 14.dp), color = colors.onSurface.copy(alpha = 0.08f))
-        Overline(strings.whileReading, color = colors.primary)
-        Spacer(Modifier.height(4.dp))
+        RowDivider(Modifier.padding(top = 6.dp))
+        GroupLabel(strings.whileReading)
         ToggleRow(
             title = strings.readInApp,
-            subtitle = if (settings.readInApp) strings.readInAppOn else strings.readInAppOff,
+            detail = if (settings.readInApp) strings.readInAppOn else strings.readInAppOff,
             checked = settings.readInApp,
             onCheckedChange = actions.onReadInApp,
-            leading = { IconTile(Icons.AutoMirrored.Rounded.Article) },
+            leading = { IconTile(Icons.AutoMirrored.Rounded.Article, size = RowTileSize) },
         )
         ToggleRow(
             title = strings.readableOnly,
-            subtitle = if (settings.readableOnly) strings.readableOnlyOn else strings.readableOnlyOff,
+            detail = if (settings.readableOnly) strings.readableOnlyOn else strings.readableOnlyOff,
             checked = settings.readableOnly,
             onCheckedChange = actions.onReadableOnly,
-            leading = { IconTile(Icons.Rounded.VerifiedUser, tint = StatusPalette.ok()) },
+            leading = { IconTile(Icons.Rounded.VerifiedUser, size = RowTileSize, tint = StatusPalette.ok()) },
         )
         ToggleRow(
             title = strings.hideLong,
-            subtitle = if (settings.hideLong) strings.hideLongOn else strings.hideLongOff,
+            detail = if (settings.hideLong) strings.hideLongOn else strings.hideLongOff,
             checked = settings.hideLong,
             onCheckedChange = actions.onHideLong,
-            leading = { IconTile(Icons.AutoMirrored.Rounded.ShortText, tint = colors.secondary) },
+            leading = { IconTile(Icons.AutoMirrored.Rounded.ShortText, size = RowTileSize, tint = colors.secondary) },
         )
         AnimatedVisibility(
             visible = settings.readInApp,
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut(),
         ) {
-            Column(Modifier.padding(top = 8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconTile(Icons.Rounded.CloudDownload, tint = colors.tertiary)
-                    Spacer(Modifier.width(14.dp))
-                    Text(strings.prefetch, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-                }
-                Spacer(Modifier.height(10.dp))
+            DisclosureRow(
+                title = strings.prefetch,
+                value = strings.prefetchMode(settings.prefetch),
+                expanded = open == OPEN_PREFETCH,
+                onToggle = { open = if (open == OPEN_PREFETCH) null else OPEN_PREFETCH },
+                leading = { IconTile(Icons.Rounded.CloudDownload, size = RowTileSize, tint = colors.tertiary) },
+            ) {
                 FlowRow(
                     modifier = Modifier.selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -218,12 +226,18 @@ internal fun FeedCard(settings: AppSettings, actions: FeedCardActions, modifier:
                         text = if (verified) strings.prefetchWhileReadableOnly else strings.prefetchHint(mode),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.padding(top = 6.dp),
                     )
                 }
             }
         }
     }
+}
+
+/** The accent label over a group of rows inside a card ("Im Feed", "Beim Lesen"). */
+@Composable
+internal fun GroupLabel(text: String, modifier: Modifier = Modifier) {
+    Overline(text, color = MaterialTheme.colorScheme.primary, modifier = modifier.padding(top = 10.dp, bottom = 4.dp))
 }
 
 /** The row to "Gelesen & ausgeblendet": an icon tile, the title, how many stories it holds and a chevron. */
@@ -235,48 +249,56 @@ private fun HistoryRow(title: String, summary: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .clickable(role = Role.Button, onClickLabel = title, onClick = onClick)
-            .heightIn(min = 56.dp)
-            .padding(vertical = 8.dp),
+            .heightIn(min = SettingsRowHeight)
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        IconTile(Icons.Rounded.History, tint = colors.secondary)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (!crampedRows()) IconTile(Icons.Rounded.History, size = RowTileSize, tint = colors.secondary)
+        Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-            Text(summary, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            Text(summary, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = colors.onSurfaceVariant)
     }
 }
 
-/** Settings section "Wetter auf Heute": which blocks the page shows besides the hero. */
+/**
+ * Settings "Orte & Zeitfenster", last card: which blocks the weather card on "Heute" shows
+ * besides "Vor der Tür". What a block is opens from its info button.
+ */
 @Composable
 internal fun WeatherCardsCard(settings: AppSettings, onToggle: (WeatherCard, Boolean) -> Unit, modifier: Modifier = Modifier) {
     val strings = settingsStrings()
-    GlassCard(modifier = modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(Icons.Rounded.WbCloudy)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Overline(strings.weatherCardsOverline)
-                Text(
-                    text = strings.weatherCardsHint,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Spacer(Modifier.height(6.dp))
+    val colors = MaterialTheme.colorScheme
+    GlassCard(modifier = modifier.fillMaxWidth(), contentPadding = SettingsRowsPadding) {
+        GroupLabel(strings.weatherCardsOverline)
+        Text(
+            text = strings.weatherCardsHint,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 2.dp),
+        )
         WeatherCard.entries.forEach { card ->
             ToggleRow(
                 title = strings.weatherCardTitle(card),
-                subtitle = strings.weatherCardText(card),
+                detail = strings.weatherCardText(card),
                 checked = card in settings.weatherCards,
                 onCheckedChange = { onToggle(card, it) },
+                leading = {
+                    when (card) {
+                        WeatherCard.WARNINGS -> IconTile(Icons.Rounded.WarningAmber, size = RowTileSize, tint = StatusPalette.attention())
+                        WeatherCard.CURVE -> IconTile(Icons.AutoMirrored.Rounded.ShowChart, size = RowTileSize)
+                        WeatherCard.CLOTHING -> IconTile(Icons.Rounded.Checkroom, size = RowTileSize, tint = colors.tertiary)
+                    }
+                },
             )
         }
     }
 }
+
+private const val OPEN_AGE = "age"
+private const val OPEN_PREFETCH = "prefetch"
 
 /**
  * A selectable pill for one of a few options (segmented choice on a glass card), optionally with

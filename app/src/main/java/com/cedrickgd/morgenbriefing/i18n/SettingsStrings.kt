@@ -22,23 +22,20 @@ interface SettingsStrings {
     val pageOverline: String
     val pageTitle: String
 
-    // Section headings: overline + title
-    val languageOverline: String
+    // The categories of the settings: the name of each ("Vorlesen" is in ListenStrings)
     val languageTitle: String
-    val briefingOverline: String
     val briefingTitle: String
-    val topicsOverline: String
     val topicsTitle: String
-    val sourcesOverline: String
     val sourcesTitle: String
-    val feedOverline: String
     val feedTitle: String
-    val lookOverline: String
     val lookTitle: String
-    val placesOverline: String
-    val placesTitle: String
-    val appOverline: String
+    val weatherTitle: String
     val appTitle: String
+
+    // The one line under a category's name where it needs words of its own
+    /** "5 pro Thema · 2 Tage": stories per topic and the feed's reach ([age] is [newsAge]). */
+    fun feedSummary(count: Int, age: String): String
+    val listenSummary: String
 
     // Status hero
     val statusNotifications: String
@@ -59,9 +56,6 @@ interface SettingsStrings {
     val hintNotifications: String
     val hintExactAlarm: String
     val hintBattery: String
-    val sealOverlineReady: String
-    val sealOverlineAttention: String
-    val sealOverlineOff: String
     val sealReady: String
     val sealAttention: String
     val sealOff: String
@@ -82,7 +76,6 @@ interface SettingsStrings {
     fun nextBriefingAt(day: String, time: String): String
 
     // Briefing card
-    val everyMorningAt: String
     val briefingSwitch: String
     val changeTime: String
     /** Spoken time, "Uhrzeit 06:30 Uhr". */
@@ -107,7 +100,6 @@ interface SettingsStrings {
     val inTheFeed: String
     val whileReading: String
     val perTopic: String
-    val perTopicHint: String
     val perTopicDescription: String
     val newsAgeOverline: String
     fun newsAge(age: NewsAge): String
@@ -171,6 +163,8 @@ interface SettingsStrings {
     val linkNewsText: String
     val linkCode: String
     val openWebsite: String
+    /** Read out for the small info button beside the setting named [about]. */
+    fun infoAbout(about: String): String
     val footer: String
 
     // Updater card (errors and "last checked" are in UpdateStrings)
@@ -223,22 +217,16 @@ interface SettingsStrings {
         override val pageOverline = "Dein Morgen"
         override val pageTitle = "Einstellungen"
 
-        override val languageOverline = "Woher & wie"
         override val languageTitle = "Sprache & Region"
-        override val briefingOverline = "Dein Wecker"
         override val briefingTitle = "Morgenbriefing"
-        override val topicsOverline = "Dein Feed"
         override val topicsTitle = "Deine Themen"
-        override val sourcesOverline = "Woher die News kommen"
         override val sourcesTitle = "Quellen"
-        override val feedOverline = "So liest sich dein Feed"
-        override val feedTitle = "Feed"
-        override val lookOverline = "Dein Look"
+        override val feedTitle = "Feed & Lesen"
         override val lookTitle = "Darstellung"
-        override val placesOverline = "Dein Wetter"
-        override val placesTitle = "Orte & Zeitfenster"
-        override val appOverline = "Über"
-        override val appTitle = "App"
+        override val weatherTitle = "Wetter"
+        override val appTitle = "Über & Updates"
+        override fun feedSummary(count: Int, age: String) = "$count pro Thema · $age"
+        override val listenSummary = "Stimme, Tempo, Tonhöhe"
 
         override val statusNotifications = "Benachrichtigungen"
         override val statusExactAlarm = "Exakte Uhrzeit"
@@ -258,9 +246,6 @@ interface SettingsStrings {
         override val hintNotifications = "Erlaube Benachrichtigungen – tippe unten auf den gelben Punkt."
         override val hintExactAlarm = "Mit „Exakte Uhrzeit“ kommt dein Briefing auf die Minute."
         override val hintBattery = "Nimm die App aus der Akku-Optimierung, damit Android sie morgens nicht bremst."
-        override val sealOverlineReady = "Status · alles gut"
-        override val sealOverlineAttention = "Status · kurz prüfen"
-        override val sealOverlineOff = "Status · pausiert"
         override val sealReady = "Alles bereit"
         override val sealAttention = "Braucht deine Aufmerksamkeit"
         override val sealOff = "Ausgeschaltet"
@@ -278,7 +263,6 @@ interface SettingsStrings {
         override fun nextBriefingCountdown(day: String, countdown: String) = "Nächstes Briefing: $day · $countdown"
         override fun nextBriefingAt(day: String, time: String) = "Nächstes Briefing: $day um $time"
 
-        override val everyMorningAt = "Jeden Morgen um"
         override val briefingSwitch = "Morgenbriefing"
         override val changeTime = "Uhrzeit ändern"
         override fun timeDescription(time: String) = "Uhrzeit $time Uhr"
@@ -299,7 +283,6 @@ interface SettingsStrings {
         override val inTheFeed = "Im Feed"
         override val whileReading = "Beim Lesen"
         override val perTopic = "Meldungen pro Thema in „Für dich“"
-        override val perTopicHint = "Danach führt „Alle Meldungen zu …“ in die endlose Liste des Themas."
         override val perTopicDescription = "Meldungen pro Thema"
         override val newsAgeOverline = "Zeitraum"
         override fun newsAge(age: NewsAge) = when (age) {
@@ -404,6 +387,7 @@ interface SettingsStrings {
         override val linkNewsText = "Feeds der Redaktionen und Google News · alle Rechte bei den Verlagen"
         override val linkCode = "Quellcode"
         override val openWebsite = "Website öffnen"
+        override fun infoAbout(about: String) = "Erklärung zu „$about“"
         override val footer = "Gemacht für ruhige Morgen"
 
         override val updateOverline = "App-Update"
@@ -445,22 +429,16 @@ interface SettingsStrings {
         override val pageOverline = "Your morning"
         override val pageTitle = "Settings"
 
-        override val languageOverline = "Where & how"
         override val languageTitle = "Language & region"
-        override val briefingOverline = "Your alarm"
         override val briefingTitle = "Morning briefing"
-        override val topicsOverline = "Your feed"
         override val topicsTitle = "Your topics"
-        override val sourcesOverline = "Where the news comes from"
         override val sourcesTitle = "Sources"
-        override val feedOverline = "How your feed reads"
-        override val feedTitle = "Feed"
-        override val lookOverline = "Your look"
+        override val feedTitle = "Feed & reading"
         override val lookTitle = "Appearance"
-        override val placesOverline = "Your weather"
-        override val placesTitle = "Places & time window"
-        override val appOverline = "About"
-        override val appTitle = "App"
+        override val weatherTitle = "Weather"
+        override val appTitle = "About & updates"
+        override fun feedSummary(count: Int, age: String) = "$count per topic · $age"
+        override val listenSummary = "Voice, speed, pitch"
 
         override val statusNotifications = "Notifications"
         override val statusExactAlarm = "Exact time"
@@ -480,9 +458,6 @@ interface SettingsStrings {
         override val hintNotifications = "Allow notifications – tap the yellow dot below."
         override val hintExactAlarm = "With “Exact time” your briefing arrives on the minute."
         override val hintBattery = "Take the app out of battery optimization so Android doesn't hold it back in the morning."
-        override val sealOverlineReady = "Status · all good"
-        override val sealOverlineAttention = "Status · quick check"
-        override val sealOverlineOff = "Status · paused"
         override val sealReady = "All set"
         override val sealAttention = "Needs your attention"
         override val sealOff = "Switched off"
@@ -500,7 +475,6 @@ interface SettingsStrings {
         override fun nextBriefingCountdown(day: String, countdown: String) = "Next briefing: $day · $countdown"
         override fun nextBriefingAt(day: String, time: String) = "Next briefing: $day at $time"
 
-        override val everyMorningAt = "Every morning at"
         override val briefingSwitch = "Morning briefing"
         override val changeTime = "Change time"
         override fun timeDescription(time: String) = "Time $time"
@@ -521,7 +495,6 @@ interface SettingsStrings {
         override val inTheFeed = "In the feed"
         override val whileReading = "While reading"
         override val perTopic = "Stories per topic in “For you”"
-        override val perTopicHint = "After that, “All stories on …” opens the topic's endless list."
         override val perTopicDescription = "Stories per topic"
         override val newsAgeOverline = "Time range"
         override fun newsAge(age: NewsAge) = when (age) {
@@ -626,6 +599,7 @@ interface SettingsStrings {
         override val linkNewsText = "Newsroom feeds and Google News · all rights with the publishers"
         override val linkCode = "Source code"
         override val openWebsite = "Open website"
+        override fun infoAbout(about: String) = "About “$about”"
         override val footer = "Made for calm mornings"
 
         override val updateOverline = "App update"
@@ -667,22 +641,16 @@ interface SettingsStrings {
         override val pageOverline = "Ton matin"
         override val pageTitle = "Réglages"
 
-        override val languageOverline = "D'où & comment"
         override val languageTitle = "Langue & région"
-        override val briefingOverline = "Ton réveil"
         override val briefingTitle = "Briefing du matin"
-        override val topicsOverline = "Ton fil"
         override val topicsTitle = "Tes thèmes"
-        override val sourcesOverline = "D'où viennent les infos"
         override val sourcesTitle = "Sources"
-        override val feedOverline = "Comment se lit ton fil"
-        override val feedTitle = "Fil"
-        override val lookOverline = "Ton style"
+        override val feedTitle = "Fil & lecture"
         override val lookTitle = "Apparence"
-        override val placesOverline = "Ta météo"
-        override val placesTitle = "Lieux & plage horaire"
-        override val appOverline = "À propos"
-        override val appTitle = "Appli"
+        override val weatherTitle = "Météo"
+        override val appTitle = "À propos & mises à jour"
+        override fun feedSummary(count: Int, age: String) = "$count par thème · $age"
+        override val listenSummary = "Voix, vitesse, hauteur"
 
         override val statusNotifications = "Notifications"
         override val statusExactAlarm = "Heure exacte"
@@ -702,9 +670,6 @@ interface SettingsStrings {
         override val hintNotifications = "Autorise les notifications – touche le point jaune ci-dessous."
         override val hintExactAlarm = "Avec « Heure exacte », ton briefing arrive à la minute près."
         override val hintBattery = "Retire l'appli de l'optimisation de batterie pour qu'Android ne la freine pas le matin."
-        override val sealOverlineReady = "État · tout va bien"
-        override val sealOverlineAttention = "État · à vérifier"
-        override val sealOverlineOff = "État · en pause"
         override val sealReady = "Tout est prêt"
         override val sealAttention = "Demande ton attention"
         override val sealOff = "Désactivé"
@@ -722,7 +687,6 @@ interface SettingsStrings {
         override fun nextBriefingCountdown(day: String, countdown: String) = "Prochain briefing : $day · $countdown"
         override fun nextBriefingAt(day: String, time: String) = "Prochain briefing : $day à $time"
 
-        override val everyMorningAt = "Chaque matin à"
         override val briefingSwitch = "Briefing du matin"
         override val changeTime = "Changer l'heure"
         override fun timeDescription(time: String) = "Heure $time"
@@ -743,7 +707,6 @@ interface SettingsStrings {
         override val inTheFeed = "Dans le fil"
         override val whileReading = "À la lecture"
         override val perTopic = "Articles par thème dans « Pour toi »"
-        override val perTopicHint = "Ensuite, « Tous les articles sur … » ouvre la liste infinie du thème."
         override val perTopicDescription = "Articles par thème"
         override val newsAgeOverline = "Période"
         override fun newsAge(age: NewsAge) = when (age) {
@@ -852,6 +815,7 @@ interface SettingsStrings {
         override val linkNewsText = "Flux des rédactions et Google News · tous droits aux éditeurs"
         override val linkCode = "Code source"
         override val openWebsite = "Ouvrir le site"
+        override fun infoAbout(about: String) = "À propos de « $about »"
         override val footer = "Fait pour des matins tranquilles"
 
         override val updateOverline = "Mise à jour"
@@ -893,22 +857,16 @@ interface SettingsStrings {
         override val pageOverline = "Tu mañana"
         override val pageTitle = "Ajustes"
 
-        override val languageOverline = "De dónde y cómo"
         override val languageTitle = "Idioma y región"
-        override val briefingOverline = "Tu despertador"
         override val briefingTitle = "Resumen matinal"
-        override val topicsOverline = "Tu feed"
         override val topicsTitle = "Tus temas"
-        override val sourcesOverline = "De dónde vienen las noticias"
         override val sourcesTitle = "Fuentes"
-        override val feedOverline = "Cómo se lee tu feed"
-        override val feedTitle = "Feed"
-        override val lookOverline = "Tu estilo"
+        override val feedTitle = "Feed y lectura"
         override val lookTitle = "Apariencia"
-        override val placesOverline = "Tu tiempo"
-        override val placesTitle = "Lugares y franja horaria"
-        override val appOverline = "Acerca de"
-        override val appTitle = "App"
+        override val weatherTitle = "Tiempo"
+        override val appTitle = "Acerca de y actualizaciones"
+        override fun feedSummary(count: Int, age: String) = "$count por tema · $age"
+        override val listenSummary = "Voz, velocidad, tono"
 
         override val statusNotifications = "Notificaciones"
         override val statusExactAlarm = "Hora exacta"
@@ -928,9 +886,6 @@ interface SettingsStrings {
         override val hintNotifications = "Permite las notificaciones – toca el punto amarillo de abajo."
         override val hintExactAlarm = "Con «Hora exacta», tu resumen llega al minuto."
         override val hintBattery = "Saca la app de la optimización de batería para que Android no la frene por la mañana."
-        override val sealOverlineReady = "Estado · todo bien"
-        override val sealOverlineAttention = "Estado · revisar"
-        override val sealOverlineOff = "Estado · en pausa"
         override val sealReady = "Todo listo"
         override val sealAttention = "Necesita tu atención"
         override val sealOff = "Desactivado"
@@ -948,7 +903,6 @@ interface SettingsStrings {
         override fun nextBriefingCountdown(day: String, countdown: String) = "Próximo resumen: $day · $countdown"
         override fun nextBriefingAt(day: String, time: String) = "Próximo resumen: $day a las $time"
 
-        override val everyMorningAt = "Cada mañana a las"
         override val briefingSwitch = "Resumen matinal"
         override val changeTime = "Cambiar la hora"
         override fun timeDescription(time: String) = "Hora $time"
@@ -969,7 +923,6 @@ interface SettingsStrings {
         override val inTheFeed = "En el feed"
         override val whileReading = "Al leer"
         override val perTopic = "Noticias por tema en «Para ti»"
-        override val perTopicHint = "Después, «Todas las noticias de …» abre la lista infinita del tema."
         override val perTopicDescription = "Noticias por tema"
         override val newsAgeOverline = "Periodo"
         override fun newsAge(age: NewsAge) = when (age) {
@@ -1078,6 +1031,7 @@ interface SettingsStrings {
         override val linkNewsText = "Feeds de las redacciones y Google News · todos los derechos de los medios"
         override val linkCode = "Código fuente"
         override val openWebsite = "Abrir la web"
+        override fun infoAbout(about: String) = "Acerca de «$about»"
         override val footer = "Hecho para mañanas tranquilas"
 
         override val updateOverline = "Actualización"
@@ -1119,22 +1073,16 @@ interface SettingsStrings {
         override val pageOverline = "Il tuo mattino"
         override val pageTitle = "Impostazioni"
 
-        override val languageOverline = "Da dove e come"
         override val languageTitle = "Lingua e regione"
-        override val briefingOverline = "La tua sveglia"
         override val briefingTitle = "Briefing del mattino"
-        override val topicsOverline = "Il tuo feed"
         override val topicsTitle = "I tuoi temi"
-        override val sourcesOverline = "Da dove arrivano le notizie"
         override val sourcesTitle = "Fonti"
-        override val feedOverline = "Come si legge il tuo feed"
-        override val feedTitle = "Feed"
-        override val lookOverline = "Il tuo stile"
+        override val feedTitle = "Feed e lettura"
         override val lookTitle = "Aspetto"
-        override val placesOverline = "Il tuo meteo"
-        override val placesTitle = "Luoghi e fascia oraria"
-        override val appOverline = "Info"
-        override val appTitle = "App"
+        override val weatherTitle = "Meteo"
+        override val appTitle = "Info e aggiornamenti"
+        override fun feedSummary(count: Int, age: String) = "$count per tema · $age"
+        override val listenSummary = "Voce, velocità, tono"
 
         override val statusNotifications = "Notifiche"
         override val statusExactAlarm = "Orario esatto"
@@ -1154,9 +1102,6 @@ interface SettingsStrings {
         override val hintNotifications = "Consenti le notifiche – tocca il punto giallo qui sotto."
         override val hintExactAlarm = "Con «Orario esatto» il tuo briefing arriva al minuto."
         override val hintBattery = "Togli l'app dall'ottimizzazione della batteria, così Android non la rallenta al mattino."
-        override val sealOverlineReady = "Stato · tutto ok"
-        override val sealOverlineAttention = "Stato · da controllare"
-        override val sealOverlineOff = "Stato · in pausa"
         override val sealReady = "Tutto pronto"
         override val sealAttention = "Richiede la tua attenzione"
         override val sealOff = "Spento"
@@ -1174,7 +1119,6 @@ interface SettingsStrings {
         override fun nextBriefingCountdown(day: String, countdown: String) = "Prossimo briefing: $day · $countdown"
         override fun nextBriefingAt(day: String, time: String) = "Prossimo briefing: $day alle $time"
 
-        override val everyMorningAt = "Ogni mattina alle"
         override val briefingSwitch = "Briefing del mattino"
         override val changeTime = "Cambia orario"
         override fun timeDescription(time: String) = "Orario $time"
@@ -1195,7 +1139,6 @@ interface SettingsStrings {
         override val inTheFeed = "Nel feed"
         override val whileReading = "Durante la lettura"
         override val perTopic = "Notizie per tema in «Per te»"
-        override val perTopicHint = "Poi «Tutte le notizie su …» apre la lista infinita del tema."
         override val perTopicDescription = "Notizie per tema"
         override val newsAgeOverline = "Periodo"
         override fun newsAge(age: NewsAge) = when (age) {
@@ -1304,6 +1247,7 @@ interface SettingsStrings {
         override val linkNewsText = "Feed delle redazioni e Google News · tutti i diritti agli editori"
         override val linkCode = "Codice sorgente"
         override val openWebsite = "Apri il sito"
+        override fun infoAbout(about: String) = "Informazioni su «$about»"
         override val footer = "Fatto per mattine tranquille"
 
         override val updateOverline = "Aggiornamento"

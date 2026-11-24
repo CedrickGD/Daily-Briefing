@@ -41,6 +41,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -342,7 +343,9 @@ internal fun GlassSwitch(checked: Boolean, modifier: Modifier = Modifier, enable
 
 /**
  * A whole row that toggles [checked] (48 dp+), with title, optional subtitle and a [GlassSwitch].
- * Plays the toggle haptic.
+ * Plays the toggle haptic. [detail] is what the switch does in its current position: it stays
+ * out of the row and opens under it from a small info button, so a list of switches reads as a
+ * list (the long explanations once stood under every switch).
  */
 @Composable
 internal fun ToggleRow(
@@ -352,33 +355,46 @@ internal fun ToggleRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     leading: (@Composable () -> Unit)? = null,
+    detail: String? = null,
 ) {
     val haptic = rememberToggleHaptics()
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .toggleable(
-                value = checked,
-                role = Role.Switch,
-                onValueChange = { value ->
-                    haptic(value)
-                    onCheckedChange(value)
-                },
-            )
-            .heightIn(min = 56.dp)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        leading?.invoke()
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val colors = MaterialTheme.colorScheme
+    var detailOpen by rememberSaveable(title) { mutableStateOf(false) }
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .toggleable(
+                    value = checked,
+                    role = Role.Switch,
+                    onValueChange = { value ->
+                        haptic(value)
+                        onCheckedChange(value)
+                    },
+                )
+                .heightIn(min = 52.dp)
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leading != null && !crampedRows()) {
+                leading()
+                Spacer(Modifier.width(12.dp))
             }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                if (!subtitle.isNullOrBlank()) {
+                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                }
+            }
+            if (!detail.isNullOrBlank()) {
+                InfoButton(about = title, open = detailOpen, onToggle = { detailOpen = !detailOpen })
+            } else {
+                Spacer(Modifier.width(12.dp))
+            }
+            GlassSwitch(checked = checked)
         }
-        GlassSwitch(checked = checked)
+        if (!detail.isNullOrBlank()) InfoText(detail, visible = detailOpen)
     }
 }
 

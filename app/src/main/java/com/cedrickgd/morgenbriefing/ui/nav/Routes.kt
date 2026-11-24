@@ -40,3 +40,11 @@ data object HistoryRoute
 /** "Favoriten", pushed over the pager: every story the user starred, to open, share or unstar. */
 @Serializable
 data object FavoritesRoute
+
+/**
+ * The page of one settings category, pushed over the pager: [category] is the name of a
+ * `SettingsCategory` ("WEATHER", "FEED", …). [focus] is the name of a `SettingsFocus` when a link
+ * leads to a certain spot of the page (the home place picker, the weather switches).
+ */
+@Serializable
+data class SettingsRoute(val category: String, val focus: String? = null)

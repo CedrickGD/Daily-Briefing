@@ -1,5 +1,6 @@
 package com.cedrickgd.morgenbriefing.ui.settings
 
+import android.content.Context
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -65,6 +66,7 @@ import com.cedrickgd.morgenbriefing.i18n.settingsStrings
 import com.cedrickgd.morgenbriefing.ui.glass.decorativeMotion
 import com.cedrickgd.morgenbriefing.ui.glass.GlassCard
 import com.cedrickgd.morgenbriefing.ui.glass.isGlassDark
+import com.cedrickgd.morgenbriefing.util.SystemIntents
 
 /** What the hero's seal shows. */
 private enum class Seal { READY, ATTENTION, OFF }
@@ -106,26 +108,19 @@ internal fun StatusHero(
                     drawCircle(
                         brush = Brush.radialGradient(
                             listOf(glow.copy(alpha = glowAlpha), Color.Transparent),
-                            center = Offset(52.dp.toPx(), 52.dp.toPx()),
+                            center = Offset(42.dp.toPx(), 40.dp.toPx()),
                             radius = size.width * 0.7f,
                         ),
                         radius = size.width * 0.7f,
-                        center = Offset(52.dp.toPx(), 52.dp.toPx()),
+                        center = Offset(42.dp.toPx(), 40.dp.toPx()),
                     )
                 }
-                .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 16.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StatusSeal(seal = seal, reduceMotion = reduceMotion)
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Overline(
-                        when (seal) {
-                            Seal.READY -> strings.sealOverlineReady
-                            Seal.ATTENTION -> strings.sealOverlineAttention
-                            Seal.OFF -> strings.sealOverlineOff
-                        },
-                    )
                     AnimatedContent(
                         targetState = hero.title,
                         transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
@@ -133,7 +128,7 @@ internal fun StatusHero(
                     ) { title ->
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = MaterialTheme.typography.headlineSmall.fontFamily),
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
@@ -143,7 +138,7 @@ internal fun StatusHero(
                 text = hero.subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 12.dp, bottom = 10.dp),
+                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items.forEach { item -> StatusPill(item = item, onClick = { onPill(item) }) }
@@ -157,7 +152,7 @@ internal fun StatusHero(
     }
 }
 
-/** 60 dp seal: an animated check (ready), an exclamation (attention) or a muted bell (off). */
+/** 52 dp seal: an animated check (ready), an exclamation (attention) or a muted bell (off). */
 @Composable
 private fun StatusSeal(seal: Seal, reduceMotion: Boolean) {
     val fill = when (seal) {
@@ -188,11 +183,11 @@ private fun StatusSeal(seal: Seal, reduceMotion: Boolean) {
     }
     Box(
         modifier = Modifier
-            .size(60.dp)
+            .size(52.dp)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(60.dp)) {
+        Canvas(Modifier.size(52.dp)) {
             val r = size.minDimension / 2f
             // A slow ring breathing outwards: calm, alive.
             pulse?.value?.let { p ->
@@ -296,7 +291,7 @@ internal fun HeroPlaceholder(modifier: Modifier = Modifier) {
     GlassCard(modifier = modifier.fillMaxWidth()) {
         Box(
             Modifier
-                .size(60.dp)
+                .size(52.dp)
                 .clip(CircleShape)
                 .lamina(CircleShape),
         )
@@ -314,5 +309,14 @@ internal fun HeroPlaceholder(modifier: Modifier = Modifier) {
                 .height(14.dp)
                 .lamina(CircleShape),
         )
+    }
+}
+
+/** Fixes what an amber status pill names: asks for the permission or opens the system page for it. */
+internal fun fixStatus(item: StatusItem, context: Context, requestNotifications: () -> Unit) {
+    when (item.kind) {
+        StatusKind.NOTIFICATIONS -> requestNotifications()
+        StatusKind.EXACT_ALARM -> SystemIntents.requestExactAlarms(context)
+        StatusKind.BATTERY -> SystemIntents.requestIgnoreBatteryOptimizations(context)
     }
 }

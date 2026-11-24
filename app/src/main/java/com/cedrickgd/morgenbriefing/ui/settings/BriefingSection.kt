@@ -11,20 +11,16 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AlarmOn
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material3.Icon
@@ -40,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -85,13 +83,69 @@ internal fun BriefingCard(
         label = "timeAlpha",
     )
 
-    GlassCard(modifier = modifier.fillMaxWidth()) {
+    // The time stays the largest thing on the page; a narrow phone or a large font gets one size less.
+    val roomy = LocalConfiguration.current.screenWidthDp >= 360 && LocalDensity.current.fontScale <= 1.15f
+    val timeStyle = if (roomy) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displaySmall
+
+    GlassCard(modifier = modifier.fillMaxWidth(), contentPadding = SettingsCardPadding) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(Icons.Rounded.AlarmOn)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Overline(strings.everyMorningAt)
+            Row(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable(onClickLabel = strings.changeTime, role = Role.Button, onClick = onEditTime)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = strings.timeDescription(time)
+                        stateDescription = if (enabled) common.on else common.off
+                    }
+                    .padding(end = 8.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                AnimatedContent(
+                    targetState = time,
+                    transitionSpec = {
+                        if (reduceMotion) {
+                            fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                        } else {
+                            (slideInVertically(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) { it / 2 } + fadeIn()) togetherWith
+                                (slideOutVertically { -it / 2 } + fadeOut())
+                        }
+                    },
+                    label = "briefingTime",
+                ) { label ->
+                    Text(
+                        text = label,
+                        style = timeStyle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier
+                            .graphicsLayer { alpha = timeAlpha }
+                            .clearAndSetSemantics { },
+                    )
+                }
+                if (strings.clockSuffix.isNotEmpty()) {
+                    Text(
+                        text = strings.clockSuffix,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier
+                            .padding(start = 6.dp, bottom = 8.dp)
+                            .clearAndSetSemantics { },
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.Edit,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .padding(start = 8.dp, bottom = 11.dp)
+                        .size(18.dp),
+                )
             }
+            Spacer(Modifier.weight(1f))
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(24.dp))
@@ -109,71 +163,18 @@ internal fun BriefingCard(
                 GlassSwitch(checked = enabled)
             }
         }
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(20.dp))
-                .clickable(onClickLabel = strings.changeTime, role = Role.Button, onClick = onEditTime)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = strings.timeDescription(time)
-                    stateDescription = if (enabled) common.on else common.off
-                }
-                .padding(end = 12.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            AnimatedContent(
-                targetState = time,
-                transitionSpec = {
-                    if (reduceMotion) {
-                        fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                    } else {
-                        (slideInVertically(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) { it / 2 } + fadeIn()) togetherWith
-                            (slideOutVertically { -it / 2 } + fadeOut())
-                    }
-                },
-                label = "briefingTime",
-            ) { label ->
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.displayLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .graphicsLayer { alpha = timeAlpha }
-                        .clearAndSetSemantics { },
-                )
-            }
-            if (strings.clockSuffix.isNotEmpty()) {
-                Text(
-                    text = strings.clockSuffix,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .padding(start = 8.dp, bottom = 12.dp)
-                        .clearAndSetSemantics { },
-                )
-            }
-            Icon(
-                imageVector = Icons.Rounded.Edit,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .padding(start = 12.dp, bottom = 16.dp)
-                    .size(20.dp),
-            )
-        }
         Text(
             text = if (enabled) countdown else strings.briefingIsOff,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(18.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GlassPillButton(
-                text = strings.testNotification,
-                onClick = onTest,
-                icon = Icons.Rounded.NotificationsActive,
-                style = PillStyle.Tonal,
-            )
-        }
+        Spacer(Modifier.height(8.dp))
+        GlassPillButton(
+            text = strings.testNotification,
+            onClick = onTest,
+            icon = Icons.Rounded.NotificationsActive,
+            style = PillStyle.Tonal,
+        )
     }
 }
 

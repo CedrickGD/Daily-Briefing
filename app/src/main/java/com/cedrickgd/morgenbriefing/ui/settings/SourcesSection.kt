@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +31,6 @@ import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -103,64 +101,48 @@ internal fun SourcesSection(
     val strings = sourcesStrings()
     val groups = remember(settings, blocked, lang) { SourcesLogic.groups(settings, blocked, lang) }
     val edition = remember(settings.edition, lang) { EditionLabels.option(settings.edition, lang) }
-    GlassCard(modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)) {
-        Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            FlagTile(edition.flag, size = 36.dp)
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = strings.sourcesFor("${edition.country} · ${edition.language}"),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = 6.dp),
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-        )
-        // The two switches widen every topic below, so they sit above the topics; each only
-        // where it can add something for this edition.
-        val offers = remember(settings.edition) { TopicSources.readsAbroad(settings.edition) to TopicSources.readsEnglish(settings.edition) }
-        if (offers.first) {
-            ToggleRow(
-                title = strings.internationalSources,
-                subtitle = if (settings.internationalSources) strings.internationalSourcesOn else strings.internationalSourcesOff,
-                checked = settings.internationalSources,
-                onCheckedChange = actions.onInternationalSources,
-                leading = { IconTile(Icons.Rounded.Public) },
-            )
-        }
-        if (offers.second) {
-            ToggleRow(
-                title = strings.englishSources,
-                subtitle = if (settings.englishSources) strings.englishSourcesOn else strings.englishSourcesOff,
-                checked = settings.englishSources,
-                onCheckedChange = actions.onEnglishSources,
-                leading = { IconTile(Icons.Rounded.Translate, tint = MaterialTheme.colorScheme.secondary) },
-            )
-        }
+    // The two switches widen every topic below, so they sit above the topics; each only where it
+    // can add something for this edition.
+    val offers = remember(settings.edition) { TopicSources.readsAbroad(settings.edition) to TopicSources.readsEnglish(settings.edition) }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SettingsCardGap)) {
         if (offers.first || offers.second) {
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 6.dp),
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-            )
-        }
-        groups.forEachIndexed { index, group ->
-            key(group.topic.id) {
-                if (index > 0) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 54.dp),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+            GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = SettingsRowsPadding) {
+                if (offers.first) {
+                    ToggleRow(
+                        title = strings.internationalSources,
+                        detail = if (settings.internationalSources) strings.internationalSourcesOn else strings.internationalSourcesOff,
+                        checked = settings.internationalSources,
+                        onCheckedChange = actions.onInternationalSources,
+                        leading = { IconTile(Icons.Rounded.Public, size = RowTileSize) },
                     )
                 }
-                TopicSourcesRow(
-                    group = group,
-                    settings = settings,
-                    status = status,
-                    lang = lang,
-                    expanded = group.topic.id in expanded,
-                    onToggleExpanded = { onToggleExpanded(group.topic.id) },
-                    actions = actions,
-                )
+                if (offers.first && offers.second) RowDivider(inset = RowTileSize + 12.dp)
+                if (offers.second) {
+                    ToggleRow(
+                        title = strings.englishSources,
+                        detail = if (settings.englishSources) strings.englishSourcesOn else strings.englishSourcesOff,
+                        checked = settings.englishSources,
+                        onCheckedChange = actions.onEnglishSources,
+                        leading = { IconTile(Icons.Rounded.Translate, size = RowTileSize, tint = MaterialTheme.colorScheme.secondary) },
+                    )
+                }
+            }
+        }
+        GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = SettingsRowsPadding) {
+            GroupLabel(strings.sourcesFor("${edition.country} · ${edition.language}"))
+            groups.forEachIndexed { index, group ->
+                key(group.topic.id) {
+                    if (index > 0) RowDivider(inset = 48.dp)
+                    TopicSourcesRow(
+                        group = group,
+                        settings = settings,
+                        status = status,
+                        lang = lang,
+                        expanded = group.topic.id in expanded,
+                        onToggleExpanded = { onToggleExpanded(group.topic.id) },
+                        actions = actions,
+                    )
+                }
             }
         }
     }
@@ -194,12 +176,12 @@ private fun TopicSourcesRow(
                 .clip(RoundedCornerShape(18.dp))
                 .clickable(role = Role.Button, onClick = onToggleExpanded)
                 .semantics { stateDescription = if (expanded) strings.expanded else strings.collapsed }
-                .heightIn(min = 60.dp)
-                .padding(vertical = 8.dp),
+                .heightIn(min = SettingsRowHeight)
+                .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TopicBadge(topic, diameter = 40.dp)
-            Spacer(Modifier.width(14.dp))
+            TopicBadge(topic, diameter = 36.dp)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(topic.title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(summary, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

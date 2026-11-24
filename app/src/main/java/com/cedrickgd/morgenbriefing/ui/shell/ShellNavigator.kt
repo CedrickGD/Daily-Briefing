@@ -19,6 +19,7 @@ import com.cedrickgd.morgenbriefing.ui.nav.FavoritesRoute
 import com.cedrickgd.morgenbriefing.ui.nav.HistoryRoute
 import com.cedrickgd.morgenbriefing.ui.nav.MainRoute
 import com.cedrickgd.morgenbriefing.ui.nav.SearchRoute
+import com.cedrickgd.morgenbriefing.ui.nav.SettingsRoute
 import com.cedrickgd.morgenbriefing.ui.nav.isMain
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -111,6 +112,13 @@ class ShellNavigator internal constructor(
 
     /** Opens "Favoriten", the starred stories, over the pager. */
     fun openFavorites() = open(FavoritesRoute)
+
+    /**
+     * Opens the page of the settings category [category] (the name of a `SettingsCategory`) over
+     * the pager, on whichever page the pager is; [focus] names a spot on it (a `SettingsFocus`).
+     * Another category's page that is still open is replaced, not stacked (see [NavPlan]).
+     */
+    fun openSettings(category: String, focus: String? = null) = open(SettingsRoute(category, focus))
 
     /**
      * Closes [from], the pushed screen whose back arrow was tapped. Only while it is still the

@@ -19,7 +19,6 @@ interface RegionStrings {
     // News region and news language: two choices, independent of each other and of the app language
     val newsRegion: String
     val newsLanguage: String
-    val newsEditionHint: String
     /**
      * Under the two choices when Google News has no edition of [country] in [language]: the app
      * searches for the country instead. [language] as a sentence writes it ("Deutsch", "allemand").
@@ -106,7 +105,6 @@ interface RegionStrings {
 
         override val newsRegion = "Nachrichten-Region"
         override val newsLanguage = "Nachrichten-Sprache"
-        override val newsEditionHint = "Worüber deine Schlagzeilen berichten und in welcher Sprache – beides unabhängig voneinander und von der App-Sprache."
         override fun newsSearchedHint(country: String, language: String) = "$country auf $language: Dafür hat Google News keine eigene Ausgabe. Die App sucht stattdessen Meldungen über das Land in dieser Sprache."
         override val change = "Ändern"
         override val newsRegionTitle = "Aus welchem Land sollen deine Nachrichten kommen?"
@@ -172,7 +170,6 @@ interface RegionStrings {
 
         override val newsRegion = "News region"
         override val newsLanguage = "News language"
-        override val newsEditionHint = "What your headlines cover and in which language – each independent of the other and of the app language."
         override fun newsSearchedHint(country: String, language: String) = "$country in $language: Google News has no edition of its own for this. The app searches for stories about the country in this language instead."
         override val change = "Change"
         override val newsRegionTitle = "Which country should your news come from?"
@@ -238,7 +235,6 @@ interface RegionStrings {
 
         override val newsRegion = "Région des actualités"
         override val newsLanguage = "Langue des actualités"
-        override val newsEditionHint = "De quel pays parlent tes titres et dans quelle langue – deux choix indépendants l'un de l'autre et de la langue de l'appli."
         override fun newsSearchedHint(country: String, language: String) = "$country en $language : Google Actualités n'a pas d'édition propre pour cela. L'appli cherche à la place des articles sur ce pays dans cette langue."
         override val change = "Changer"
         override val newsRegionTitle = "De quel pays doivent venir tes actualités ?"
@@ -304,7 +300,6 @@ interface RegionStrings {
 
         override val newsRegion = "Región de las noticias"
         override val newsLanguage = "Idioma de las noticias"
-        override val newsEditionHint = "De qué país hablan tus titulares y en qué idioma – dos elecciones independientes entre sí y del idioma de la app."
         override fun newsSearchedHint(country: String, language: String) = "$country en $language: Google Noticias no tiene una edición propia para esto. La app busca en su lugar noticias sobre el país en este idioma."
         override val change = "Cambiar"
         override val newsRegionTitle = "¿De qué país quieres tus noticias?"
@@ -370,7 +365,6 @@ interface RegionStrings {
 
         override val newsRegion = "Regione delle notizie"
         override val newsLanguage = "Lingua delle notizie"
-        override val newsEditionHint = "Di quale paese parlano i tuoi titoli e in quale lingua – due scelte indipendenti tra loro e dalla lingua dell'app."
         override fun newsSearchedHint(country: String, language: String) = "$country in $language: Google News non ha un'edizione propria per questa combinazione. L'app cerca invece notizie sul paese in questa lingua."
         override val change = "Cambia"
         override val newsRegionTitle = "Da quale paese vuoi le tue notizie?"

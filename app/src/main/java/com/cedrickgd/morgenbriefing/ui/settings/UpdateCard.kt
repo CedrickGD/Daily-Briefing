@@ -85,13 +85,13 @@ internal fun UpdateCard(
         val at = state.lastCheckAt?.let { Instant.ofEpochMilli(it).atZone(BERLIN) }
         UpdateText.lastCheck(ZonedDateTime.now(BERLIN), at, language)
     }
-    GlassCard(modifier.fillMaxWidth()) {
+    GlassCard(modifier.fillMaxWidth(), contentPadding = SettingsCardPadding) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconBadge(
                 icon = if (state.phase is UpdatePhase.Available) Icons.Rounded.NewReleases else Icons.Rounded.SystemUpdate,
                 tint = if (state.phase is UpdatePhase.Available) StatusPalette.attention() else MaterialTheme.colorScheme.primary,
             )
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Overline(settingsStrings().updateOverline)
                 Text(
@@ -106,7 +106,7 @@ internal fun UpdateCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (reduceMotion) Modifier else Modifier.animateContentSize())
-                .padding(top = 12.dp),
+                .padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             PhaseContent(state = state, lastCheck = lastCheck, reduceMotion = reduceMotion, actions = actions)
