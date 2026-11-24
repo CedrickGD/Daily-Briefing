@@ -154,6 +154,8 @@ interface FeedStrings {
     val weatherCollapse: String
     val weatherExpandedState: String
     val weatherCollapsedState: String
+    /** The link at the end of the expanded weather card, to its switches in the settings. */
+    val weatherCustomize: String
 
     companion object {
         fun of(lang: AppLanguage): FeedStrings = when (lang) {
@@ -282,6 +284,7 @@ interface FeedStrings {
         override val weatherCollapse = "Wetter zuklappen"
         override val weatherExpandedState = "aufgeklappt"
         override val weatherCollapsedState = "zugeklappt"
+        override val weatherCustomize = "Blöcke ein- und ausblenden"
     }
 
     private object En : FeedStrings {
@@ -401,6 +404,7 @@ interface FeedStrings {
         override val weatherCollapse = "Show less weather"
         override val weatherExpandedState = "expanded"
         override val weatherCollapsedState = "collapsed"
+        override val weatherCustomize = "Show or hide blocks"
     }
 
     private object Fr : FeedStrings {
@@ -520,6 +524,7 @@ interface FeedStrings {
         override val weatherCollapse = "Replier la météo"
         override val weatherExpandedState = "déplié"
         override val weatherCollapsedState = "replié"
+        override val weatherCustomize = "Afficher ou masquer des blocs"
     }
 
     private object Es : FeedStrings {
@@ -639,6 +644,7 @@ interface FeedStrings {
         override val weatherCollapse = "Mostrar menos del tiempo"
         override val weatherExpandedState = "desplegado"
         override val weatherCollapsedState = "plegado"
+        override val weatherCustomize = "Mostrar u ocultar bloques"
     }
 
     private object It : FeedStrings {
@@ -758,6 +764,7 @@ interface FeedStrings {
         override val weatherCollapse = "Mostra meno meteo"
         override val weatherExpandedState = "espanso"
         override val weatherCollapsedState = "compresso"
+        override val weatherCustomize = "Mostra o nascondi blocchi"
     }
 }
 

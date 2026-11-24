@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -61,6 +63,7 @@ import com.cedrickgd.morgenbriefing.ui.components.motionDisabled
 import com.cedrickgd.morgenbriefing.ui.components.rememberEntrance
 import com.cedrickgd.morgenbriefing.ui.glass.GlassLevel
 import com.cedrickgd.morgenbriefing.ui.glass.glass
+import com.cedrickgd.morgenbriefing.ui.news.CardInset
 
 /** From this rain probability on (in the day window) the summary names the rain instead of "trocken". */
 internal const val RAIN_NOTE_FROM = 30
@@ -103,10 +106,14 @@ internal fun rainNote(day: DayWeather, lang: AppLanguage): String {
  * condition, the big serif temperature, "Ort · Zustand" and one line "min – max · Regen/trocken ·
  * Kleidungstipp", and a chevron. A tap expands it smoothly to what the separate cards showed: the
  * day's headline, "Vor der Tür" (felt temperature, chips, the note for leaving the house), the day
- * curve with its summary and the clothing pieces – each as the weather blocks in the settings
+ * curve with its scrubber and the clothing pieces – each as the weather blocks in the settings
  * allow ([cards]). Warnings are not part of it: they stay visible below the card.
  *
+ * Everything in the card stands on one edge, [CardInset] from the glass on both sides: the header,
+ * every label, the chips and the day curve, whose first and last hour sit exactly on that edge.
+ *
  * @param expanded remembered across launches by the caller.
+ * @param onCustomize opens the switches for the card's blocks in the settings.
  */
 @Composable
 internal fun WeatherSummaryCard(
@@ -114,6 +121,7 @@ internal fun WeatherSummaryCard(
     cards: Set<WeatherCard>,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    onCustomize: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snapshot = weather.snapshot
@@ -155,7 +163,7 @@ internal fun WeatherSummaryCard(
                     contentDescription = description
                     stateDescription = if (expanded) strings.weatherExpandedState else strings.weatherCollapsedState
                 }
-                .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+                .padding(start = CardInset, end = 12.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FloatingEmoji(condition.emoji(current.isDay), size = 32.sp)
@@ -202,23 +210,29 @@ internal fun WeatherSummaryCard(
             )
         }
         if (expanded) {
-            ExpandedWeather(weather, cards, Modifier.padding(start = ExpandedPadding, end = ExpandedPadding, bottom = ExpandedPadding))
+            ExpandedWeather(weather, cards, onCustomize, Modifier.padding(horizontal = CardInset))
         }
     }
 }
 
-/** The expanded card's inner padding (the day chart reaches into it). */
-private val ExpandedPadding = 18.dp
+/** Between two blocks of the expanded card (headline, "Vor der Tür", day curve, clothing). */
+private val BlockGap = 20.dp
+
+/** The day in one serif sentence: the lead of the expanded card, a step above everything below it. */
+private val HeadlineStyle = TextStyle(
+    fontFamily = FontFamily.Serif,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 20.sp,
+    lineHeight = 26.sp,
+)
 
 /**
- * How far the day curve reaches into [ExpandedPadding]. With the chart's own 6 dp inset the first
- * and last hour sit 12 dp from the card's edge: half-way to the text edge, wide without touching it.
+ * What the card adds when expanded; fades in each time it opens. One rhythm top to bottom: the
+ * day's headline as the lead, then the blocks, each an overline with its content 8 dp below and
+ * [BlockGap] to the next, and last the way to the switches that show or hide them.
  */
-private val CurveBleed = 12.dp
-
-/** What the card adds when expanded; fades in each time it opens. */
 @Composable
-private fun ExpandedWeather(weather: WeatherUi, cards: Set<WeatherCard>, modifier: Modifier = Modifier) {
+private fun ExpandedWeather(weather: WeatherUi, cards: Set<WeatherCard>, onCustomize: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val entrance = rememberEntrance(durationMillis = 360)
     Column(modifier.fillMaxWidth().entrance(entrance, distance = 8.dp)) {
@@ -228,27 +242,47 @@ private fun ExpandedWeather(weather: WeatherUi, cards: Set<WeatherCard>, modifie
                 .height(1.dp)
                 .background(colors.onSurface.copy(alpha = 0.10f)),
         )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         if (weather.headline.isNotBlank()) {
             Text(
                 text = weather.headline,
-                style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold),
+                style = HeadlineStyle,
                 color = colors.onSurface,
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(BlockGap))
         }
         WeatherNowDetails(weather.snapshot)
         if (WeatherCard.CURVE in cards) {
-            Spacer(Modifier.height(20.dp))
-            // The curve reaches past the text edge towards the card's edge; title and summary stay on the text edge.
-            DayCurveSection(weather.snapshot, chartBleed = CurveBleed)
+            Spacer(Modifier.height(BlockGap))
+            DayCurveSection(weather.snapshot)
         }
         if (WeatherCard.CLOTHING in cards) {
             weather.clothing?.let { advice ->
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(BlockGap))
                 ClothingSection(advice)
             }
         }
+        Spacer(Modifier.height(8.dp))
+        CustomizeLink(onCustomize)
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+/** "Blöcke ein- und ausblenden": to the switches for the day curve and the clothing in the settings. */
+@Composable
+private fun CustomizeLink(onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Tune, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text = feedStrings().weatherCustomize, style = MaterialTheme.typography.labelLarge, color = colors.primary)
     }
 }
 

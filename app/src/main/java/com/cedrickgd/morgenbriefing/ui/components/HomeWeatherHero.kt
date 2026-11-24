@@ -37,6 +37,7 @@ import com.cedrickgd.morgenbriefing.data.model.WeatherSnapshot
 import com.cedrickgd.morgenbriefing.domain.Condition
 import com.cedrickgd.morgenbriefing.domain.Fmt
 import com.cedrickgd.morgenbriefing.domain.WeatherInsights
+import com.cedrickgd.morgenbriefing.domain.capitalizeFirst
 import com.cedrickgd.morgenbriefing.domain.precipKind
 import com.cedrickgd.morgenbriefing.i18n.AppLanguage
 import com.cedrickgd.morgenbriefing.i18n.ComponentStrings
@@ -57,15 +58,13 @@ private const val LOW_VISIBILITY_M = 5_000.0
 
 /**
  * What "Vor der Tür" adds beyond the compact weather card (docs/DESIGN.md §7): "Vor der Tür ·
- * Bad Düben · 07:12", the felt temperature with the condition, the chips (rain, wind, sun,
- * visibility) and the note for leaving the house. Plain content: the card around it is the
- * caller's.
+ * Bad Düben · 07:12", the chips (felt temperature, rain, wind, sun, visibility) and the note for
+ * leaving the house. The condition is not repeated: the card's header names it. Plain content:
+ * the card around it is the caller's.
  */
 @Composable
 fun WeatherNowDetails(snapshot: WeatherSnapshot, modifier: Modifier = Modifier) {
     val home = snapshot.home
-    val current = home.current
-    val condition = Condition.fromCode(current.code)
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     val language = LocalAppLanguage.current
@@ -88,13 +87,7 @@ fun WeatherNowDetails(snapshot: WeatherSnapshot, modifier: Modifier = Modifier) 
                 Text(text = " · $time", style = overline, color = colors.onSurfaceVariant, maxLines = 1, softWrap = false)
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = "${WeatherStrings.of(language).feelsLike(Fmt.temp(current.feels))} · ${condition.labelFor(current.isDay, language)}",
-            style = typography.bodyMedium,
-            color = colors.onSurface,
-        )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -173,11 +166,12 @@ internal fun FloatingEmoji(emoji: String, modifier: Modifier = Modifier, size: T
 internal data class HeroChip(val emoji: String, val text: String)
 
 /** A number never wraps away from its unit inside a chip ("80 %", "12 km/h"). */
-private fun String.keepUnits(): String = replace(" %", " %").replace(" km", " km")
+internal fun String.keepUnits(): String = replace(" %", " %").replace(" km", " km")
 
 private fun heroChips(home: HomeWeather, lang: AppLanguage): List<HeroChip> = buildList {
     val strings = ComponentStrings.of(lang)
     val current = home.current
+    add(HeroChip("🌡️", WeatherStrings.of(lang).feelsLike(Fmt.temp(current.feels)).capitalizeFirst()))
     val maxPop = home.nextHours.maxOfOrNull { it.pop } ?: 0
     // "Schnee 80 %" on a snowy morning, "Schneeregen" when both fall: the word follows the weather codes.
     val kind = precipKind(home)

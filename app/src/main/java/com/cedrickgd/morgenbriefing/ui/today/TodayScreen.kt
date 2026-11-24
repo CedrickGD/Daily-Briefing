@@ -631,6 +631,7 @@ private fun TodayContent(
                             cards = state.weatherCards,
                             expanded = state.weatherExpanded,
                             onExpandedChange = callbacks.onWeatherExpanded,
+                            onCustomize = { callbacks.onOpenSettingsAt(SettingsTarget.WEATHER_BLOCKS) },
                             modifier = Modifier
                                 .animateItem()
                                 .padding(horizontal = FeedGutter)

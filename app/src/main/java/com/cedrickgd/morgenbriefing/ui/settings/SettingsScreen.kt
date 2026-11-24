@@ -218,6 +218,7 @@ fun SettingsScreen(
                 }
                 SettingsTarget.TOPICS -> scrollTo(Block.H_TOPICS)
                 SettingsTarget.SOURCES -> scrollTo(Block.H_SOURCES)
+                SettingsTarget.WEATHER_BLOCKS -> scrollTo(Block.WEATHER_CARDS)
             }
         }
     }

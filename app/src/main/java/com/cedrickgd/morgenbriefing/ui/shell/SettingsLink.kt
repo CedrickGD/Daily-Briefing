@@ -16,6 +16,9 @@ enum class SettingsTarget {
 
     /** The "Quellen" section (feeds per topic, region, own feeds). */
     SOURCES,
+
+    /** The switches for the weather blocks of "Heute" (day curve, clothing, warnings). */
+    WEATHER_BLOCKS,
 }
 
 /**
