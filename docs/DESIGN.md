@@ -73,8 +73,10 @@ für Android.
 * Innere horizontale Scroller (Tabs der Feed-Leiste, Leser-Pager) haben Vorrang vor dem
   Seitenwischen: was die Tab-Reihe am Anfang/Ende nicht mehr nutzt, verschluckt sie (kein
   Seitenwechsel).
-* Querverweise in die Einstellungen landen am Ziel („Ort wählen“ → Orte mit offenem Picker,
-  „Quellen & eigene Themen“ → Quellen).
+* Querverweise in die Einstellungen öffnen die Seite ihrer Kategorie (§7) über dem, was gerade
+  offen ist, und landen am Ziel: „Ort wählen“ → Wetter mit offenem Picker, „Quellen & eigene
+  Themen“ → Quellen, „Blöcke ein- und ausblenden“ → Wetter bei den Schaltern. Zurück führt
+  dorthin, woher man kam.
 
 ## 4. Seitenkopf
 
@@ -100,18 +102,20 @@ für Android.
   * Text, der frei auf dem Himmel steht, beginnt auf der **Textkante der Karten**
     (10 + 16 = 26 dp, `SkyTextInset`) – eine durchgehende linke Linie für alles Lesbare, auf
     jeder Seite gleich: Gruß und Datum auf „Heute“, Seitentitel und Abschnittsüberschriften
-    (Overline + Titel) in Einstellungen, Entdecken und Suche, Overlines über einer Liste, der
+    (Overline + Titel) in Entdecken und Suche, die Titel der Einstellungen, Overlines über einer Liste, der
     kleine Titel in der Glas-Kopfleiste, und bei Einträgen ohne Kartenrahmen (Suchtreffer)
     Überschrift, Vorspann und Meta-Zeile unter dem Bild. Bilder, Kacheln, Pills und Knöpfe
     bleiben auf der Kartenkante (10 dp); Knöpfe neben Text enden an der Kartenkante.
-    (Die Karten der Einstellungen haben noch 20 dp Innenabstand: ihr Text steht 4 dp weiter
-    innen als die Überschriften darüber.)
+    (Nur die Karte von „Vorlesen“ hat noch 20 dp Innenabstand: ihr Text steht 4 dp weiter
+    innen als der Titel darüber.)
   * Listen enden über dem schwebenden Indikator: unten bleibt Platz für Systemleiste + 12 dp +
     Indikator + 12 dp (+ Mini-Player), darüber noch 24–32 dp Luft; über die Seite geschobene
-    Seiten (Entdecken, Suche, Leser) haben keinen Indikator und enden über der Systemleiste.
+    Seiten (Entdecken, Suche, Leser, die Kategorien der Einstellungen) haben keinen Indikator
+    und enden über der Systemleiste.
   * Touch-Ziele bleiben ≥ 48 dp, mit Abstand zueinander; nichts wird am Rand beschnitten.
 * Jede Sektion hat eine Overline + Titel; nie zwei gleich aussehende Blöcke direkt
-  untereinander ohne Hierarchie.
+  untereinander ohne Hierarchie. Ausnahme Einstellungen: Die Seite einer Kategorie trägt nur
+  ihren Namen in einer Serif-Zeile, die Liste gar keine Abschnittsüberschriften (§7).
 
 ## 6. Bewegung
 
@@ -148,7 +152,7 @@ dem Entwurf, den der Besitzer gewählt hat):
     3. **„ANZIEHEN“**: die Teile als ruhige Chips in Akzent-Tönung (dieselbe Chip-Form wie oben,
        keine Kacheln mehr) und der Rat in einem Satz.
     Zuletzt eine Zeile in Akzentfarbe, **„Blöcke ein- und ausblenden“**: sie führt zu den Schaltern
-    in Einstellungen → Orte & Zeitfenster. Block 2 und 3 gibt es nur, wenn ihr Schalter an ist.
+    in Einstellungen → Wetter. Block 2 und 3 gibt es nur, wenn ihr Schalter an ist.
   * **Tageskurve zum Anfassen.** Ein Canvas, 174 dp hoch (wächst mit der Schriftgröße). Fest
     beschriftet ist nur, was man auf einen Blick braucht: die **wärmste** Stunde über und die
     **kälteste** unter ihrem Ring (Serif, wie jede große Zahl), **ein Emoji je Wetterabschnitt**
@@ -324,31 +328,82 @@ große redaktionelle Einträge ohne Kartenrahmen (Bild in voller Breite, Serif-H
 „… Weiterlesen“, Meta-Zeile mit „Zuhören“, Teilen und ⋮), endlos; „Diesem Thema folgen“ als
 gefüllte Pill.
 
-**Einstellungen** – Kopf „DEIN MORGEN / Einstellungen“, dann:
-1. **Status-Karte**: großes ✓ „Alles bereit für morgen, 06:30“ oder freundliche Hinweise;
-   Status-Pills (Benachrichtigungen, Exakte Uhrzeit, Akku) grün/amber – Antippen behebt.
-2. **Morgenbriefing**: riesige Uhrzeit in Serif („06:30“, antippen → Zeitwahl), Schalter,
-   „Nächstes Briefing: morgen · in 9 Std.“, Test-Benachrichtigung als Glas-Pill.
-3. **Sprache & Region**: drei getrennte Regler, keiner ändert einen anderen – App-Sprache als
-   Pills (wie das Handy + 5 Sprachen, wirkt sofort), **Nachrichten-Region** (Flaggen-Kachel,
+**Einstellungen** – eine kurze Liste wie in den Einstellungen des Handys, kein langer Bogen mehr.
+Kopf „DEIN MORGEN / Einstellungen“, dann:
+
+* **Status-Karte nur, wenn etwas fehlt**: eingeschaltet und nicht bereit (Benachrichtigungen,
+  exakte Uhrzeit, Akku). Siegel (52 dp), ein Serif-Satz („Noch kommt morgens nichts an“), eine
+  Zeile, was fehlt, und die Status-Pills; gelbe beheben beim Antippen, grüne öffnen
+  „Morgenbriefing“. Ist alles bereit oder das Briefing aus, steht derselbe Satz als Zeile unter
+  „Morgenbriefing“ und die Karte entfällt.
+* **Kategorien als Zeilen** in vier Glaskarten mit Haarlinien: Symbol auf einer 36-dp-Kachel in
+  der Farbe der Kategorie (Akzent, Sekundär, Tertiär; das Wetter im warmen Sonnenton des
+  Zeitfensters), Name (titleMedium), **eine** Zeile mit den aktuellen Werten (bodySmall, nie eine
+  Erklärung), Chevron. Mindestens 60 dp hoch.
+  1. Morgenbriefing („Alles bereit für morgen, 06:30“) · Wetter („Leipzig · 10–18 Uhr“)
+  2. Deine Themen („Du folgst 8 Themen“) · Quellen („42 Quellen“, ein gelbes Zeichen vor dem
+     Chevron, wenn eine Quelle zuletzt scheiterte) · Feed & Lesen („5 pro Thema · 2 Tage“) ·
+     Vorlesen („Stimme, Tempo, Tonhöhe“)
+  3. Sprache & Region („Deutsch · Deutschland“) · Darstellung („Dunkel · Ozean“)
+  4. Über & Updates („Version 3.6.0“ bzw. „Version 3.7.0 ist da“)
+* **Jede Kategorie hat ihre eigene Seite**, über die Seite geschoben wie „Themen entdecken“:
+  runder Glas-Zurück-Knopf, der Name in Serif (headlineSmall, ohne Overline), darunter nur die
+  Karten dieser Kategorie. Zurück (Knopf, Geste, Systemtaste) führt dorthin, woher man kam; die
+  Liste behält ihre Position. Öffnet man von einer Kategorie-Seite eine andere, ersetzt sie die
+  offene. Liste und Seiten teilen sich einen Zustand: ein laufendes Update überlebt das Verlassen
+  seiner Seite.
+* **Zeilen statt Absätze** auf den Seiten. Karten haben 16 dp Innenabstand, Zeilen sind
+  mindestens 52 dp hoch, führende Symbol-Kacheln 32 dp, zwischen Karten 12 dp. Es gibt drei
+  Zeilenarten:
+  * **Schalter**: Name und Schalter. Was der Schalter in seiner Stellung tut, steht nicht mehr
+    darunter, sondern öffnet sich über ein kleines „i“ (48 dp, in Akzentfarbe, solange offen) als
+    ruhiger Absatz unter der Zeile.
+  * **Auswahl**: Name links, der aktuelle Wert in Akzentfarbe rechts, Chevron. Antippen klappt
+    die Auswahl-Pills (und höchstens eine Zeile dazu) direkt darunter auf; in „Feed & Lesen“ ist
+    immer nur eine Auswahl offen.
+  * **Weiter**: Name, eine Zeile, „Ändern“ oder Chevron (öffnet ein Sheet oder eine Seite).
+  Kleine Gruppen-Labels in Akzentfarbe gliedern eine Karte („Im Feed“, „Beim Lesen“).
+* **Schmal oder große Schrift** (Breite ÷ Schriftgröße unter 330 dp, z. B. 320 dp oder 360 dp bei
+  130 %): Zeilen lassen ihre Symbol-Kachel weg, und der Wert einer Auswahl steht unter dem Namen
+  statt daneben. Kein Wort wird mitten im Wort umbrochen.
+
+Die Seiten:
+
+1. **Morgenbriefing**: die Status-Karte (hier immer, auch „Alles bereit“ und „aus“), darunter
+   eine Karte: die Uhrzeit groß in Serif (45 sp; schmal oder mit großer Schrift 36 sp; antippen →
+   Zeitwahl) und der Schalter in einer Zeile, „Nächstes Briefing: morgen · in 9 Std.“, die
+   Test-Benachrichtigung als Glas-Pill.
+2. **Wetter**: zwei Ortskarten nebeneinander (Ort in Serif, Emoji, Temperatur und „vor 12 Min.“
+   in einer Zeile; antippen → Ort-Picker), das **Zeitfenster** (Name, „für Leipzig“, „10–18 Uhr“
+   in Serif rechts, Slider mit Sonnensymbolen) und die Wetterblöcke von „Heute“ als Schalter mit
+   Symbol (Warnungen, Tagesverlauf, Anziehen). Der Ort-Picker ist ein Glas-Sheet: Suchfeld mit
+   Live-Ergebnissen (Flagge, Name, Region), „Mein Standort“ als Akzent-Pill, Schnellauswahl großer
+   Städte, der aktuelle Ort als Chip. Die aufgeklappte Wetterkarte führt mit „Blöcke ein- und
+   ausblenden“ direkt auf diese Seite, zu den Schaltern; zurück geht es wieder zu „Heute“.
+   **Anziehen** schaltet alles zum Kleidungstipp: den Block in der Karte, den Tipp in der
+   Wetterzeile der zugeklappten Karte und die Zeile in der Morgen-Benachrichtigung.
+3. **Deine Themen**: Banner „Themen entdecken“ (Verlauf, 64 dp), gefolgte Themen als Zeilen mit
+   Icon-Kachel (56 dp): ziehen zum Sortieren, ✕ zum Entfernen; „Eigenes Thema“ (Name, Icon aus
+   dem Raster, Farbe aus zwölf Perlen, Feeds oder Suchbegriff).
+4. **Quellen**: eine Karte mit den Schaltern „Internationale Quellen auf Deutsch“ und
+   „Englischsprachige Quellen“ (nur bei Ausgaben, die sie nutzen können), darunter eine Karte
+   „Für die Ausgabe Deutschland · Deutsch“ mit je Thema einer aufklappbaren Zeile: alle Feeds mit
+   Schalter, „Eigene Quelle“ (Adresse oder Website, die App findet den Feed und zeigt Titel +
+   Anzahl vor dem Speichern), bei eigenen Themen Bearbeiten/Löschen.
+5. **Feed & Lesen**: eine Karte. „Im Feed“: Meldungen pro Thema (Zahl in Serif rechts, ruhiger
+   Slider), Zeitraum als Auswahl, „Bilder anzeigen“, „Gelesene Artikel ausblenden“ (Standard aus)
+   und die Zeile „Gelesen & ausgeblendet“ (Zähler, Chevron). „Beim Lesen“: „Artikel in der App
+   lesen“, „Nur vollständige Artikel“, „Lange Artikel ausblenden“ (Standard an: normal lange
+   Nachrichten, keine Romane), „Artikel vorladen“ als Auswahl.
+6. **Sprache & Region**: drei getrennte Regler, keiner ändert einen anderen. App-Sprache als
+   Auswahl (wie das Handy + 5 Sprachen, wirkt sofort), **Nachrichten-Region** (Flaggen-Kachel,
    Land in Serif → durchsuchbares Glas-Sheet mit Vorschlägen) und **Nachrichten-Sprache**
    (Kachel mit Sprachkürzel, Sprache in sich selbst → Glas-Sheet: zuerst die Sprachen mit
-   eigener Google-News-Ausgabe für das Land, dann alle weiteren). Darunter eine Zeile, die bei
-   einer Kombination ohne eigene Ausgabe sagt, dass die App Meldungen über das Land sucht.
-   Bundesland nur für Deutschland auf Deutsch; darunter „Lokale Nachrichten“ mit Orten aus
-   aller Welt. Der erste Start zeigt dieselben zwei Zeilen im Schritt „Deine Nachrichten“.
-4. **Deine Themen**: Banner „Themen entdecken“ (Verlauf), gefolgte Themen als Zeilen mit
-   Icon-Kachel – ziehen zum Sortieren, ✕ zum Entfernen; „Eigenes Thema“ (Name, Icon aus dem
-   Raster, Farbe aus zwölf Perlen, Feeds oder Suchbegriff).
-5. **Quellen**: eine Glaskarte mit „Deine Region“ (Bundesland-Preset), darunter die Schalter
-   „Internationale Quellen auf Deutsch“ und „Englischsprachige Quellen“ (nur bei Ausgaben, die sie
-   nutzen können), und je Thema einer aufklappbaren Zeile: alle Feeds mit Schalter, „Eigene Quelle“ (Adresse oder Website, die App
-   findet den Feed und zeigt Titel + Anzahl vor dem Speichern), bei eigenen Themen Bearbeiten/Löschen.
-6. **Feed & Lesen**: Meldungen pro Thema als große Zahl mit ruhigem Slider, Zeitraum als
-   Auswahl-Pills, „Bilder anzeigen“, „Gelesene Artikel ausblenden“ (Standard aus, mit einer
-   Zeile, was passiert) und direkt darunter die Zeile „Gelesen & ausgeblendet“ (Zähler, Chevron);
-   „In der App lesen“, „Nur lesbare Artikel“, „Lange Artikel ausblenden“ (Standard an: normal lange
-   Nachrichten, keine Romane), „Vorladen“.
+   eigener Google-News-Ausgabe für das Land, dann alle weiteren). Nur bei einer Kombination ohne
+   eigene Ausgabe steht darunter eine Zeile, dass die App Meldungen über das Land sucht.
+   Bundesland nur für Deutschland auf Deutsch. Zweite Karte „Lokale Nachrichten“ mit Orten aus
+   aller Welt; wie sie funktionieren, öffnet das „i“ neben dem Namen. Der erste Start zeigt
+   dieselben zwei Zeilen im Schritt „Deine Nachrichten“.
 7. **Vorlesen**: Sprachausgabe als Pills (nur bei mehreren Engines, z. B. Samsung · Google),
    Sprache (Automatisch · feste Sprache), „Stimme für …“ (Sprach-Chips, wenn mehrere zählen),
    „Am liebsten“ Egal · Weiblich · Männlich (nur Geschlechter, die eine Stimme verrät), Stimmen als
@@ -363,18 +418,12 @@ gefüllte Pill.
    Download Balken, „8 von 21 MB“ und Abbrechen; zuletzt die Herkunft in einer ruhigen Zeile. Wo
    es hilft, eine Lamina-Karte zu „Google Sprachausgabe“ mit einer Pill (laden bzw. verwenden).
 8. **Darstellung**: drei Vorschau-Kacheln (Mini-Handy mit Himmel + Glaskarte) für
-   System/Hell/Dunkel; Akzentfarben als große Farbperlen mit gleitendem Auswahlring + Name;
-   **Effekte** als drei Pills mit Symbol (Automatisch · Volle Effekte · Sparsam) und darunter
-   eine Zeile, was „Automatisch“ für dieses Handy wählt und warum („Für dieses Handy: sparsam –
-   flüssiger auf einfacher Hardware“).
-9. **Orte & Zeitfenster**: zwei Ortskarten mit Live-Mini-Wetter; Zeitfenster-Slider mit
-   Sonnensymbolen. Der Ort-Picker ist ein Glas-Sheet: Suchfeld mit Live-Ergebnissen (Flagge, Name,
-   Region), „Mein Standort“ als Akzent-Pill, Schnellauswahl großer Städte, der aktuelle Ort als
-   Chip. Darunter die Wetterblöcke von „Heute“ als Schalter (Warnungen, Tagesverlauf, Anziehen);
-   die aufgeklappte Wetterkarte führt mit „Blöcke ein- und ausblenden“ direkt hierher. **Anziehen**
-   schaltet alles zum Kleidungstipp: den Block in der Karte, den Tipp in der Wetterzeile der
-   zugeklappten Karte und die Zeile in der Morgen-Benachrichtigung.
-10. **App**: Version, Update-Karte, Links (Open-Meteo, Quellen, Quellcode).
+   System/Hell/Dunkel; Akzentfarben als Farbperlen (48 dp Tippfläche) mit gleitendem Auswahlring,
+   der Name der gewählten Farbe rechts neben dem Label; **Effekte** als Auswahl mit drei Pills mit
+   Symbol (Automatisch · Volle Effekte · Sparsam) und darunter einer Zeile, was „Automatisch“ für
+   dieses Handy wählt und warum („Für dieses Handy: sparsam – flüssiger auf einfacher Hardware“).
+9. **Über & Updates**: App-Name mit Version und ein kurzer Absatz, was die App ist, die Update-Karte,
+   Links (Open-Meteo, Quellen, Quellcode) als Zeilen.
 
 ## 8. Qualitätsregeln
 
