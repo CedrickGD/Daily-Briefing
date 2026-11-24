@@ -131,11 +131,42 @@ dem Entwurf, den der Besitzer gewählt hat):
 * **Wetter als eine kompakte Glaskarte** (26 dp Radius): zugeklappt Wetter-Emoji, große
   Serif-Temperatur, „Ort · Zustand“ und **eine** Zeile „min – max · Regen 60 % / trocken ·
   Kleidungstipp“, rechts ein Chevron. Antippen klappt sie weich auf (`animateContentSize`, Chevron
-  dreht sich): die Serif-Headline des Tages, „Vor der Tür“ (gefühlt, Chips, Hinweis fürs
-  Losgehen), die Tageskurve (breiter als der Text: die erste und letzte Stunde 12 dp vom Kartenrand,
-  halb so weit wie die Textkante; Titel und Zusammenfassung bleiben auf der Textkante) mit Zusammenfassung und die Anzieh-Kacheln – jeweils nur, wenn der
-  Wetterblock in den Einstellungen an ist. Auf/zu bleibt über App-Starts erhalten.
+  dreht sich). Auf/zu bleibt über App-Starts erhalten.
   **Warnungen** stehen immer sichtbar unter der Karte (getönte Glas-Banner), auch zugeklappt.
+  * **Eine Kante.** Alles in der Karte steht 16 dp vom Glas (`CardInset`), links wie rechts: Kopf,
+    Headline, Overlines, Chips – und die Tageskurve, deren erste Stunde genau auf der Textkante
+    beginnt und deren letzte genau auf ihr endet. Nichts ragt in den Innenabstand (die Kurve tat
+    das bis v3.6.0 und las sich als zweite, verzogene Kante).
+  * **Ein Rhythmus.** Aufgeklappt von oben nach unten: Haarlinie, 16 dp, die **Serif-Headline des
+    Tages** (20 sp, der Aufmacher der Karte), dann Blöcke mit je **20 dp** Abstand. Jeder Block ist
+    eine Overline und 8 dp darunter sein Inhalt:
+    1. **„VOR DER TÜR · Ort · 07:12“**: eine Chip-Reihe (gefühlt, Regen, Wind, Sonne, bei schlechter
+       Sicht die Sicht) und 12 dp darunter der eine Satz fürs Losgehen. Der Zustand steht schon im
+       Kopf der Karte und wird nicht wiederholt.
+    2. **„LEIPZIG · 10–18 UHR“**: die Stunden-Anzeige und die Tageskurve (siehe unten). Der
+       zusammenfassende Satz unter der Kurve ist weg: Headline, Kurve und Anzeige sagen dasselbe.
+    3. **„ANZIEHEN“**: die Teile als ruhige Chips in Akzent-Tönung (dieselbe Chip-Form wie oben,
+       keine Kacheln mehr) und der Rat in einem Satz.
+    Zuletzt eine Zeile in Akzentfarbe, **„Blöcke ein- und ausblenden“**: sie führt zu den Schaltern
+    in Einstellungen → Orte & Zeitfenster. Block 2 und 3 gibt es nur, wenn ihr Schalter an ist.
+  * **Tageskurve zum Anfassen.** Ein Canvas, 174 dp hoch (wächst mit der Schriftgröße). Fest
+    beschriftet ist nur, was man auf einen Blick braucht: die **wärmste** Stunde über und die
+    **kälteste** unter ihrem Ring (Serif, wie jede große Zahl), **ein Emoji je Wetterabschnitt**
+    (über dem Abschnitt zentriert, zu dichte entfallen), niedrige **Regenbalken** auf der
+    Grundlinie (höher und kräftiger mit der Wahrscheinlichkeit) und auf der Achse **jede zweite
+    Stunde** (auf breiten Fenstern jede). Läuft das Zeitfenster gerade, tritt die Linie vor „jetzt“
+    zurück (40 %).
+    Alles Weitere steckt im **Schieber**: waagerecht über die Kurve ziehen (oder eine Stunde
+    antippen) bewegt eine Linie mit Punkt auf der Kurve und einer Akzent-Pille auf der Achse; sie
+    rastet auf Stunden ein, federnd, mit einem leichten Tick je Stunde (die Haptik-Einstellung des
+    Systems entscheidet). Über der Kurve nennt die **Stunden-Anzeige** diese Stunde: Emoji, die
+    Temperatur groß in Serif, „14 Uhr · sonnig“ und „Regen 10 % · Wind 12 km/h“; ihre Größe
+    ändert sich beim Ziehen nie. 2,5 s nach dem Loslassen gleitet der Schieber zurück: auf
+    **„jetzt“**, oder auf die wärmste Stunde, wenn das Fenster nicht läuft (morgen, vorbei).
+    Das waagerechte Ziehen gehört der Kurve (kein Seitenwechsel, §3); senkrecht scrollt die Seite
+    wie überall. Für Screenreader ist die Kurve ein Schieberegler, der die gewählte Stunde
+    ansagt, und eine so gewählte Stunde bleibt stehen; mit Tastatur wählen ← → die Stunde.
+    „Animationen entfernen“ und sparsame Effekte (§9): der Schieber springt statt zu federn.
 * **Feed-Leiste** unter dem Wetter: ein Suchfeld (sieht aus wie ein Feld, ist ein Knopf und
   öffnet die Suche: „Suchen – z. B. champions league, christian sewing“ – zwei Suchbegriffe, nach
   denen gerade gesucht wird, bei jedem Start andere; ohne Netz und Cache „SLV-ETF, Midterms“), rechts
@@ -339,7 +370,10 @@ gefüllte Pill.
 9. **Orte & Zeitfenster**: zwei Ortskarten mit Live-Mini-Wetter; Zeitfenster-Slider mit
    Sonnensymbolen. Der Ort-Picker ist ein Glas-Sheet: Suchfeld mit Live-Ergebnissen (Flagge, Name,
    Region), „Mein Standort“ als Akzent-Pill, Schnellauswahl großer Städte, der aktuelle Ort als
-   Chip. Darunter die Wetterblöcke von „Heute“ als Schalter.
+   Chip. Darunter die Wetterblöcke von „Heute“ als Schalter (Warnungen, Tagesverlauf, Anziehen);
+   die aufgeklappte Wetterkarte führt mit „Blöcke ein- und ausblenden“ direkt hierher. **Anziehen**
+   schaltet alles zum Kleidungstipp: den Block in der Karte, den Tipp in der Wetterzeile der
+   zugeklappten Karte und die Zeile in der Morgen-Benachrichtigung.
 10. **App**: Version, Update-Karte, Links (Open-Meteo, Quellen, Quellcode).
 
 ## 8. Qualitätsregeln
@@ -361,6 +395,7 @@ Der Look ist auf jedem Handy derselbe – Himmel, Glas, Serifen, Farben. Was ein
 | Dialoge | System-Unschärfe hinter dem Fenster | deckende Fläche |
 | Himmel | Aurora mit 60 fps, Partikel bewegt | Aurora mit 10 fps, Partikel stehen |
 | Schleifen | Siegel-Puls, wippendes Wetter-Emoji | still; Equalizer beim Zuhören mit 10 fps |
+| Tageskurve | Schieber federt von Stunde zu Stunde | Schieber springt |
 | Pager | Nachbarseiten verkleinert und in den Himmel getönt | nur verkleinert |
 
 Beim Scrollen hält die Aurora in beiden Stufen still; „Animationen entfernen“ macht in beiden
