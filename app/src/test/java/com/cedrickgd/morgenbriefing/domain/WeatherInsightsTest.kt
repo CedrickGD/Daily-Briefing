@@ -97,6 +97,17 @@ class WeatherInsightsTest {
     }
 
     @Test
+    fun `the notification leaves the clothing tip out when Anziehen is off`() {
+        val n = WeatherInsights.notification(foggyAutumn, listOf("Euro fällt auf Jahrestief"), AppLanguage.DE, clothingTip = false)
+        assertEquals("Leipzig 10–18 Uhr: 13→21°, sonnig", n.text)
+        val lines = n.bigText.lines()
+        assertEquals(3, lines.size)
+        assertEquals(WeatherInsights.homeNote(foggyAutumn, AppLanguage.DE), lines[0])
+        assertEquals("Leipzig 10–18 Uhr: " + WeatherInsights.daySummary(foggyAutumn, AppLanguage.DE), lines[1])
+        assertEquals("📰 Euro fällt auf Jahrestief", lines[2])
+    }
+
+    @Test
     fun `notification without headlines points to the app`() {
         val none = WeatherInsights.notification(foggyAutumn, emptyList(), AppLanguage.DE)
         assertEquals("📰 Die Nachrichten warten in der App.", none.bigText.lines().last())

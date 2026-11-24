@@ -19,6 +19,7 @@ import com.cedrickgd.morgenbriefing.data.BERLIN
 import com.cedrickgd.morgenbriefing.data.model.AppSettings
 import com.cedrickgd.morgenbriefing.data.model.ArticleStatus
 import com.cedrickgd.morgenbriefing.data.model.Topics
+import com.cedrickgd.morgenbriefing.data.model.WeatherCard
 import com.cedrickgd.morgenbriefing.data.model.WeatherSnapshot
 import com.cedrickgd.morgenbriefing.i18n.AppLanguage
 import kotlinx.coroutines.CancellationException
@@ -91,7 +92,7 @@ class MorningWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
         val snapshot = liveWeather ?: cachedWeather(container)
         val headlines = if (settings.readableOnly) completeHeadlines(container, settings) else topHeadlines(container.news.state.value.topics, settings)
-        val text = morningText(snapshot, headlines, settings.language)
+        val text = morningText(snapshot, headlines, settings.language, clothingTip = WeatherCard.CLOTHING in settings.weatherCards)
         if (!Notifications.canPost(context)) {
             // Data is fetched and cached for the app; there is just nothing we may show.
             Log.i(TAG, "Notifications are blocked, briefing prepared without notification")

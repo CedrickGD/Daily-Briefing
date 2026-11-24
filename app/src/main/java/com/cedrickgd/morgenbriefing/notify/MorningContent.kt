@@ -84,9 +84,14 @@ internal fun verifiedHeadlines(candidates: List<List<NewsItem>>, status: (String
  * Notification text from [WeatherInsights] in [lang]; falls back to a plain greeting if building
  * the text fails, so a formatting problem never costs the user the whole morning notification.
  */
-internal fun morningText(snapshot: WeatherSnapshot?, headlines: List<String>, lang: AppLanguage): NotificationText =
+internal fun morningText(
+    snapshot: WeatherSnapshot?,
+    headlines: List<String>,
+    lang: AppLanguage,
+    clothingTip: Boolean = true,
+): NotificationText =
     try {
-        WeatherInsights.notification(snapshot, headlines, lang)
+        WeatherInsights.notification(snapshot, headlines, lang, clothingTip)
     } catch (e: Exception) {
         Log.e(TAG, "Building the notification text failed, using the fallback", e)
         fallbackText(headlines, lang)

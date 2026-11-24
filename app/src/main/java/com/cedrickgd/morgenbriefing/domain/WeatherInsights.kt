@@ -98,9 +98,10 @@ object WeatherInsights {
 
     /**
      * Text for the morning notification. [headlines] are the top stories of the morning (may be
-     * empty when nothing could be fetched).
+     * empty when nothing could be fetched). The clothing tip is left out with [clothingTip] off:
+     * the switch "Anziehen" in the settings covers the notification too.
      */
-    fun notification(s: WeatherSnapshot?, headlines: List<String>, lang: AppLanguage): NotificationText {
+    fun notification(s: WeatherSnapshot?, headlines: List<String>, lang: AppLanguage, clothingTip: Boolean = true): NotificationText {
         val w = WeatherStrings.of(lang)
         val news = newsLine(w, headlines)
         if (s == null) {
@@ -120,12 +121,15 @@ object WeatherInsights {
 
         val day = DayFacts(s.day)
         val window = w.window(s.day.place.name, s.day.isTomorrow, s.day.startHour, s.day.endHour)
-        val clothing = clothing(s, lang)
-        val text = "$window: ${shortTrend(w, day)}, ${conditionLabel(w, day)} · ${clothing.short.removeSuffix(".")}"
-        val bigText = listOf(
+        val clothing = if (clothingTip) clothing(s, lang) else null
+        val text = listOfNotNull(
+            "$window: ${shortTrend(w, day)}, ${conditionLabel(w, day)}",
+            clothing?.short?.removeSuffix("."),
+        ).joinToString(" · ")
+        val bigText = listOfNotNull(
             homeNote(s, lang),
             "$window: ${daySummary(s, lang)}",
-            "${clothingMarker(clothing)} ${clothing.short}",
+            clothing?.let { "${clothingMarker(it)} ${it.short}" },
             news,
         ).joinToString("\n")
         return NotificationText(title = title, text = text, bigText = bigText)
