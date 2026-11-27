@@ -245,8 +245,11 @@ internal class NeuralSpeaker(private val listener: Listener) {
             val item = session.take() ?: continue
             when (item) {
                 is Item.Failed -> {
-                    // What was generated before the failure is heard first.
-                    output?.let { drain(session, it, written) }
+                    // What was generated before the failure is heard first; then the output rests.
+                    output?.let {
+                        drain(session, it, written)
+                        if (!session.cancelled) it.pause()
+                    }
                     if (!session.cancelled) listener.onFailed(session.token, item.index, item.start, item.unavailable)
                     return
                 }

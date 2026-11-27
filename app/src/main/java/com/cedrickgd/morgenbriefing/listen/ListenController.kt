@@ -268,6 +268,9 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
     /** Stored voices that failed to load in this process: their language reads with another voice. */
     private val brokenNeural = mutableSetOf<String>()
 
+    /** Languages the phone's engine turned out to have no voice for: a stored voice reads them, also on a slow phone. */
+    private val phoneLacksVoice = mutableSetOf<String>()
+
     /** The online service failed: until then (`elapsedRealtime`) readings start offline. */
     private var onlineDownUntil = 0L
 
@@ -683,7 +686,8 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         online = SystemClock.elapsedRealtime() >= onlineDownUntil && container?.network?.isOnline() == true && edgeClient != null,
         installed = neuralVoices?.state?.value?.installed.orEmpty(),
         deviceVoices = NeuralRuntime.supported(app),
-        slowPhone = container?.performance?.hardwareTier == DeviceTier.LOW,
+        // A budget phone reads with its own engine, unless that has no voice for the language.
+        slowPhone = container?.performance?.hardwareTier == DeviceTier.LOW && voiceEdition.language !in phoneLacksVoice,
         broken = brokenNeural,
     )
 
@@ -937,6 +941,11 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
             val language = pickLanguage(engineTts)
             if (language == null) {
                 Log.w(TAG, "No voice for ${voiceEdition.language} (nor the device language) available")
+                // A slow phone skipped its stored voice for the engine: better a slow voice than none.
+                if (phoneLacksVoice.add(voiceEdition.language) && plan().first.kind == VoiceKind.DEVICE) {
+                    speakFrom(position, rangeOffset)
+                    return false
+                }
                 failEngine(ListenIssue.MISSING_VOICE)
                 return false
             }

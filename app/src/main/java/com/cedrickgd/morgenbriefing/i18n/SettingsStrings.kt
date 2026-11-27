@@ -397,7 +397,7 @@ interface SettingsStrings {
 
         override fun version(version: String) = "Version $version"
         override val testBuild = "Testversion"
-        override val aboutApp = "Läuft komplett auf deinem Handy: Wetter von Open-Meteo, Nachrichten direkt aus den Feeds der Redaktionen und aus Google News. Kein Konto, keine Cloud, keine Werbung."
+        override val aboutApp = "Läuft auf deinem Handy: Wetter von Open-Meteo, Nachrichten direkt aus den Feeds der Redaktionen und aus Google News. Online-Stimmen lesen über Microsoft vor, bis du „Nur offline vorlesen“ einschaltest. Kein Konto, keine Werbung."
         override val linkWeather = "Wetterdaten"
         override val linkWeatherText = "Open-Meteo.com · CC BY 4.0"
         override val linkNews = "Nachrichten"
@@ -619,7 +619,7 @@ interface SettingsStrings {
 
         override fun version(version: String) = "Version $version"
         override val testBuild = "Test build"
-        override val aboutApp = "Runs entirely on your phone: weather from Open-Meteo, news straight from the newsrooms' feeds and Google News. No account, no cloud, no ads."
+        override val aboutApp = "Runs on your phone: weather from Open-Meteo, news straight from the newsrooms' feeds and Google News. Online voices read aloud through Microsoft until you turn on \"Read offline only\". No account, no ads."
         override val linkWeather = "Weather data"
         override val linkWeatherText = "Open-Meteo.com · CC BY 4.0"
         override val linkNews = "News"
@@ -845,7 +845,7 @@ interface SettingsStrings {
 
         override fun version(version: String) = "Version $version"
         override val testBuild = "Version de test"
-        override val aboutApp = "Fonctionne entièrement sur ton téléphone : météo d'Open-Meteo, infos directement des flux des rédactions et de Google News. Pas de compte, pas de cloud, pas de pub."
+        override val aboutApp = "Fonctionne sur ton téléphone : météo d'Open-Meteo, infos directement des flux des rédactions et de Google News. Les voix en ligne lisent via Microsoft tant que tu n'actives pas « Lire uniquement hors ligne ». Pas de compte, pas de pub."
         override val linkWeather = "Données météo"
         override val linkWeatherText = "Open-Meteo.com · CC BY 4.0"
         override val linkNews = "Actualités"
@@ -1071,7 +1071,7 @@ interface SettingsStrings {
 
         override fun version(version: String) = "Versión $version"
         override val testBuild = "Versión de prueba"
-        override val aboutApp = "Funciona por completo en tu móvil: el tiempo de Open-Meteo, las noticias directamente de los feeds de las redacciones y de Google News. Sin cuenta, sin nube, sin anuncios."
+        override val aboutApp = "Funciona en tu móvil: el tiempo de Open-Meteo, las noticias directamente de los feeds de las redacciones y de Google News. Las voces en línea leen a través de Microsoft hasta que actives «Leer solo sin conexión». Sin cuenta, sin anuncios."
         override val linkWeather = "Datos del tiempo"
         override val linkWeatherText = "Open-Meteo.com · CC BY 4.0"
         override val linkNews = "Noticias"
@@ -1297,7 +1297,7 @@ interface SettingsStrings {
 
         override fun version(version: String) = "Versione $version"
         override val testBuild = "Versione di prova"
-        override val aboutApp = "Funziona tutta sul tuo telefono: meteo da Open-Meteo, notizie direttamente dai feed delle redazioni e da Google News. Niente account, niente cloud, niente pubblicità."
+        override val aboutApp = "Funziona sul tuo telefono: meteo da Open-Meteo, notizie direttamente dai feed delle redazioni e da Google News. Le voci online leggono tramite Microsoft finché non attivi «Leggi solo offline». Niente account, niente pubblicità."
         override val linkWeather = "Dati meteo"
         override val linkWeatherText = "Open-Meteo.com · CC BY 4.0"
         override val linkNews = "Notizie"
