@@ -4,8 +4,9 @@ Android-App für alle: Wetter („Vor der Tür“, Tagesverlauf, was anziehen) u
 gefolgten Kategorien, Unterthemen, Suchen und Orten – über 22 Länder in 11 Sprachen (Region und
 Sprache frei kombinierbar), in fünf Oberflächensprachen, mit einem Lesemodus, der den ganzen Artikel ohne Werbung in der App zeigt.
 Morgens eine Benachrichtigung mit Wetter und Schlagzeilen. Hell/Dunkel + Akzentfarben,
-„Morgenglas“-Design ([DESIGN.md](DESIGN.md)). Alles läuft auf dem Gerät; es gibt keinen Server,
-keine Cloud und keine KI. (Paket und applicationId heißen aus Update-Gründen weiter
+„Morgenglas“-Design ([DESIGN.md](DESIGN.md)). Es gibt keinen Server des Entwicklers, keine Konten
+und keine KI-Zusammenfassungen; alles außer den Abrufen bei Wetter, Redaktionen und (wenn eine
+Online-Stimme vorliest) Microsofts Vorlesedienst läuft auf dem Gerät. (Paket und applicationId heißen aus Update-Gründen weiter
 `com.cedrickgd.morgenbriefing`.)
 
 ## Datenfluss
@@ -238,7 +239,7 @@ Titelbilder (Meldungen ohne Bild im Feed: alle von Google News)
 | `notify` | `AlarmScheduler`, `MorningAlarmReceiver`, `SystemEventsReceiver`, `MorningWorker`, `Notifications` |
 | `update` | In-App-Updater: `UpdateChecker`, `ApkDownloader`, `ApkVerifier`, `ApkInstaller`, `UpdateWorker` |
 | `perf` | Geräteklasse und Effekte: `DeviceTiers` (LOW/FULL, rein, getestet), `DeviceProbe` (Speicher, Low-RAM, schnellster Kern aus sysfs, Energiesparmodus), `Effects` (FULL/LIGHT aus Einstellung × Klasse), `Performance` (prozessweit im `AppContainer`), `BackgroundWork` (2 Parse-Threads niedriger Priorität) |
-| `listen` | „Zuhören“: Text-to-Speech (Stimme in der Sprache der Nachrichten), Mini-Player mit Tempo-Chip, Audio-Fokus. „Vorlesen“ (`AppSettings.listen`: Engine, feste Sprache, Stimme je Sprache, Vorliebe weiblich/männlich, Tempo, Tonhöhe): `VoiceCatalog` (rein, getestet) macht aus `getVoices()` Listeneinträge („Stimme 1 · weiblich · offline“, lokal/online einmal, nicht installierte gezählt), `VoiceGenders` nennt ein Geschlecht nur, wenn die Stimme es verrät (Wort „female“/„male“, Samsung `SMTf…`/`SMTm…`, Tabelle der Google-Codes), `VoiceChoice` wählt: gewählt → Vorliebe → beste Offline-Stimme (wie früher) → Engine-Standard. Der `ListenController` setzt Stimme, Tempo und Tonhöhe vor jedem Vorlesen; Änderungen mitten im Artikel setzen am Satzanfang neu an. Tempo/Tonhöhe sind Faktoren auf die System-Einstellung der Sprachausgabe (1× = wie das Handy). „Automatisch“ nimmt die Offline-Stimme der besten Qualität (sehr hoch zuerst), bei Gleichstand die des Landes der Ausgabe, dann die schneller startende; `GoogleVoices.hint` schlägt „Google Sprachausgabe“ vor (Play Store, wenn sie fehlt; „Google verwenden“, wenn eine andere Engine liest), außer die Engine hat schon eine Offline-Stimme sehr hoher Qualität. **Natürliche Stimmen** (siehe unten): `NeuralVoices` (Katalog, Download, Entpacken, Löschen), `NeuralSpeaker` (Wiedergabe), gewählt als `neural:<id>` in `ListenSettings.voices` |
+| `listen` | „Zuhören“: drei Arten Stimme (siehe unten: Online, auf dem Gerät, Sprachausgabe des Handys), Mini-Player mit Tempo-Chip, Audio-Fokus. „Vorlesen“ (`AppSettings.listen`: Stimme je Sprache als `online:<Name>`, `neural:<id>` oder Name einer Engine-Stimme, „Nur offline“, Vorliebe weiblich/männlich, Tempo, Tonhöhe, feste Sprache, Engine). `VoiceRoutes` (rein, getestet) entscheidet, wer liest und wer übernimmt; `VoicePicker` (rein, getestet) baut die eine Stimmwahl der Einstellungen. Für die Sprachausgabe des Handys: `VoiceCatalog` macht aus `getVoices()` Listeneinträge („Stimme 1 · weiblich · offline“, lokal/online einmal, nicht installierte gezählt), `VoiceGenders` nennt ein Geschlecht nur, wenn die Stimme es verrät (Wort „female“/„male“, Samsung `SMTf…`/`SMTm…`, Tabelle der Google-Codes), `VoiceChoice` wählt: gewählt → Vorliebe → beste Offline-Stimme → Engine-Standard. Der `ListenController` setzt Stimme, Tempo und Tonhöhe vor jedem Vorlesen; Änderungen mitten im Artikel und „Weiter“ nach einer Pause setzen am Satzanfang neu an. |
 | `ui/shell` | Wischbarer Pager Heute → Einstellungen, Glas-Seitenindikator, Chrome-Steuerung, `ShellNavigator` |
 | `ui/glass` | Morgenglas: `Modifier.glass`, `GlassCard`, durchgehender Himmel (`AmbientSky`), Seitentitel/-leiste |
 | `ui/today`, `ui/news` | Heute-Seite: kompakte Wetterkarte (`TodayWeather`), Feed-Leiste mit Suche und Tabs (`FeedChips`, pinnt oben), Glaskarten je Thema aus Listen-Stücken (`FeedCards` = reine Logik, `StoryCards`, `FeedSections`), endlose Listen, „Deine Themen“-Sheet, Vorladen |
@@ -252,47 +253,91 @@ Titelbilder (Meldungen ohne Bild im Feed: alle von Google News)
 | `ui/nav` | `MainRoute` (der Pager), `ArticleRoute`, `DiscoverRoute`, `SearchRoute`, `HistoryRoute` (darüber geschoben) |
 | `ui/article` | `ArticleScreen` + `ArticleViewModel`: der Lesemodus (ein Bild, Zeit, Überschrift, Teaser, Textblöcke; Leiste Zurück · „Aa“ · Stern · Zuhören · ⋮ mit Teilen, Link kopieren, Browser als Ausweg; eigene Zustände für Bezahlschranke, Cookie-Wand und Sperre), `ReaderAppearanceSheet` („Darstellung“), `ReaderType` (`ReaderMetrics`, Textstile je Darstellung), `ArticleShort` (`shorten`: die Kurzfassung langer Artikel; Extractor, Cache und Prefetcher behalten den Volltext) |
 
-### Natürliche Stimmen (`listen/NeuralVoices.kt`, `listen/NeuralSpeaker.kt`)
+### Stimmen (`listen/`)
 
-* **Katalog** (`NeuralVoiceCatalog`): Piper-Stimmen (rhasspy), von k2-fsa für sherpa-onnx
-  umgewandelt, als int8-Archive im GitHub-Release `k2-fsa/sherpa-onnx` › `tts-models`
-  (`vits-piper-<id>-int8.tar.bz2`, je ≈ 21 MB, SHA-256 aus dessen `checksum.txt` fest im Code).
-  Aufgenommen nur Stimmen, deren Aufnahmen frei lizenziert sind (Modellkarte auf Hugging Face
-  `rhasspy/piper-voices` und im Archiv, geprüft 23.11.2026): DE Thorsten (medium, CC0),
-  Kerstin (low, CC0) · EN LJ Speech „Linda“ (medium, gemeinfrei), Norman (medium, gemeinfrei) ·
-  FR Siwis (medium, CC BY 4.0), Gilles (low, CC0) · ES Davefx (medium, CC0), Sharvard
-  Sprecherin F (medium, CC BY 3.0) · IT Paola (medium, CC0). Draußen: lessac (Blizzard-Lizenz),
-  Ryan/hfc/pavoque (CC BY-NC-SA), tom (AGPL), Amy/Alan/Jenny/M-AILABS (Lizenz nur „see URL“),
-  GLaDOS und andere Fan-Stimmen, miro/dii (keine Modellkarte). Hinweis: die k2-fsa-Archive sind
-  die älteren Piper-Fassungen; mehrere davon sind von lessac (medium) bzw. Ryan (low)
-  feinjustiert. Die Einstellungen nennen je Stimme Aufnahmen + Lizenz und die Herkunft.
-* **Download** (`NeuralVoices`, im `AppContainer`): OkHttp ohne Gesamt-Timeout nach
-  `files/neural-voices/.partial/`, SHA-256 prüfen, entpacken (`NeuralArchive`: Apache Commons
-  Compress, oberster Ordner fällt weg, Einträge außerhalb des Ordners brechen ab, von espeak-ng
-  nur das Wörterbuch der eigenen Sprache und Englisch ≈ −15 MB), vollständig prüfen
-  (`NeuralVoiceFiles.verified`: Modell, `tokens.txt`, `espeak-ng-data/phontab`), dann an seinen
-  Platz verschieben. Reste eines abgebrochenen Downloads räumt der Start-Scan weg. Fortschritt,
-  Fehler und Installiertes als `StateFlow<NeuralVoicesState>`. Fertig geladen → die Sprache liest
-  mit dieser Stimme (`ListenController.downloadNeural`); Löschen setzt sie auf „Automatisch“.
-* **Wiedergabe** (`NeuralSpeaker`): ein Thread erzeugt Satz für Satz (`NeuralSentences`), ein
-  zweiter spielt über `AudioTrack` (Float-PCM, Stream), bis zu 4 Sätze Vorlauf; Tempo = Tempo des
-  Modells, Tonhöhe = `PlaybackParams` (Android 6+). Callbacks wie bei TextToSpeech (Teil startet,
-  Satz startet, Teil fertig – der letzte erst, wenn er wirklich zu hören war), mit dem `session`
-  des Controllers markiert. Der `ListenController` nimmt diesen Weg, wenn für die Sprache eine
-  installierte natürliche Stimme gewählt ist und die Bibliothek lädt; Mini-Player, Fortschritt,
-  Pause/Weiter, Tempo-Chip, Satz-genaues Weiterlesen nach einer Änderung und Audio-Fokus gelten
-  unverändert. Lädt eine Stimme nicht, liest die Engine an derselben Stelle weiter (für den
-  Prozess gemerkt).
+Drei Arten, eine Reihenfolge (`VoiceRoutes.plan`, rein): **gewählt** liest; nichts gewählt
+(„Automatisch“) liest **online**, wenn erlaubt und erreichbar, sonst die **Stimme auf dem Gerät**,
+sonst die **Sprachausgabe des Handys**. Eine gewählte Online-Stimme ohne Netz und eine gewählte
+Gerätestimme, die fehlt oder nicht lädt, geben an die nächste weiter. „Nur offline“
+(`ListenSettings.offlineOnly`) nimmt jede Online-Stimme heraus. Scheitert eine Stimme mitten im
+Artikel, meldet `NeuralSpeaker` Teil und Satzanfang (`onFailed`), und der `ListenController` liest
+dort mit der nächsten weiter: der Online-Dienst gilt danach 60 s als aus (`onlineMissed` →
+Statuszeile „OFFLINE-STIMME“), eine Gerätestimme bis zum Neustart der App (in den Einstellungen
+steht es bei der Stimme). Auf einem Budget-Handy (`DeviceTier.LOW`) wählt „Automatisch“ keine
+Gerätestimme (das große Modell wäre dort langsamer als Echtzeit); gewählt werden kann sie.
+
+* **Online-Stimmen** (`EdgeTts.kt`, `EdgeClient.kt`, `OnlineSynth.kt`, `OnlineVoices.kt`):
+  Microsoft Edge „Laut vorlesen“, ohne Schlüssel und **inoffiziell** (Protokoll wie im Browser und
+  in `rany2/edge-tts` 7.3.1, gelesen am 24.11.2026; Microsoft kann es jederzeit ändern oder
+  schließen). Je Anfrage ein WebSocket über den OkHttp-Client der App:
+  `wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1` mit dem
+  öffentlichen `TrustedClientToken`, einer `ConnectionId` und `Sec-MS-GEC` (Version 2 seit Oktober
+  2026: zwei Prüfsummen aus der auf 5 Minuten gerundeten Uhrzeit, `EdgeToken`, gegen Referenzwerte
+  von edge-tts getestet). Hoch gehen `speech.config` (Format `audio-24khz-48kbitrate-mono-mp3`)
+  und SSML mit `<prosody rate pitch>` aus Tempo und Tonhöhe der Einstellungen (als Prozent); zurück
+  kommen MP3-Stücke (2 Byte Kopflänge, Kopfzeilen, Audio) und am Ende `turn.end` (`EdgeFrames`).
+  HTTP 403 heißt meist falsche Uhr: einmal mit der Zeit aus dem `Date`-Kopf der Antwort neu.
+  `OnlineSynth` fragt Satzgruppen an (`EdgeChunks`: erst ein Satz, dann bis ≈ 160 Zeichen) und
+  dekodiert, während die Antwort kommt (`Mp3Frames` schneidet ganze Frames, `Mp3StreamDecoder` =
+  `MediaCodec`): die ersten Worte nach etwa einer Sekunde. 8 s Stille oder ein Abbruch beenden die
+  Stimme für diese Lesung; ein Abbruch vor dem ersten Ton wird einmal wiederholt.
+  **Katalog**: je Sprache 2–4 Stimmen aus der Liste des Dienstes (`voices/list`, 318 Stimmen am
+  24.11.2026), Geschlecht aus deren Feld `Gender`: DE Tanja, Christoph, Ingrid (AT), Jonas (AT) ·
+  EN Ava, Andrew, Sonia (GB), Ryan (GB) · FR Denise, Henri · ES Ximena, Álvaro, Elvira · IT
+  Isabella, Diego, Elsa · je zwei für NL, PL, PT, SV, TR, JA. Nicht dabei: die „Multilingual“-
+  Stimmen (Ava/Andrew Multilingual, Vivienne, Rémy, Giuseppe): gemessen 3–6 s bis zum ersten Ton
+  und nur 0,8–1,3-fache Echtzeit, die anderen 2–9-fach; ein Artikel würde stocken. Katja, Conrad,
+  Seraphina und Florian stehen nicht mehr in der Liste des Dienstes.
+  `OnlineVoiceLiveTest` (`MB_LIVE=1`) vergleicht den Katalog mit der Liste und lässt jede Stimme
+  sprechen.
+* **Stimmen auf dem Gerät** (`NeuralVoices.kt`): Piper-Stimmen (rhasspy), von k2-fsa für
+  sherpa-onnx umgewandelt (int8), nur mit frei lizenzierten Aufnahmen (Modellkarte auf Hugging Face
+  `rhasspy/piper-voices` und im Archiv): **in der APK** DE Thorsten (high, CC0;
+  `assets/voices/de_DE-thorsten-high`: Modell 37,4 MB, `tokens.txt`, `espeak-ng-data.zip` mit dem
+  deutschen und englischen Wörterbuch, 0,5 MB); **zum Laden** aus dem GitHub-Release
+  `k2-fsa/sherpa-onnx` › `tts-models` (`vits-piper-<id>-int8.tar.bz2`, ≈ 21 MB, SHA-256 aus dessen
+  `checksum.txt` fest im Code): EN LJ Speech „Linda“ (gemeinfrei), Norman (gemeinfrei) · FR Siwis
+  (CC BY 4.0), Gilles (CC0) · ES Davefx (CC0), Sharvard Sprecherin F (CC BY 3.0) · IT Paola (CC0).
+  Geschlecht je Stimme aus der Modellkarte und nachgemessen (Grundfrequenz der Hörprobe,
+  24.11.2026: Frauen 169–204 Hz, Männer 96–128 Hz). **Entfernt**: Thorsten medium (dem Besitzer zu
+  roboterhaft; high ersetzt ihn) und Kerstin (low, 16 kHz: die Aufnahmen sind weiblich, 166 Hz,
+  aber der Besitzer hörte sie als Männerstimme); ihre Ordner räumt der Start-Scan weg. Draußen
+  bleiben: lessac (Blizzard-Lizenz), Ryan/hfc/pavoque (CC BY-NC-SA), tom (AGPL),
+  Amy/Alan/Jenny/M-AILABS (Lizenz nur „see URL“), GLaDOS und andere Fan-Stimmen, miro/dii (keine
+  Modellkarte). Hinweis: die k2-fsa-Archive sind die älteren Piper-Fassungen; mehrere davon sind
+  von lessac bzw. Ryan (low) feinjustiert (auch Thorsten high: „Finetuned from … lessac“).
+* **Download** (`NeuralVoices`, im `AppContainer`, eigener Scope: läuft weiter, wenn die
+  Einstellungen zu sind; `state` sagt jedem Bildschirm, wo er steht): freien Speicher prüfen,
+  OkHttp ohne Gesamt-Timeout nach `files/neural-voices/.partial/` (bricht die Verbindung, noch
+  zweimal von vorn), SHA-256 prüfen, entpacken (`NeuralArchive`: Apache Commons Compress, oberster
+  Ordner fällt weg, Einträge außerhalb des Ordners brechen ab, von espeak-ng nur das Wörterbuch
+  der eigenen Sprache und Englisch ≈ −15 MB), vollständig prüfen (`NeuralVoiceFiles.verified`),
+  an seinen Platz verschieben. Jeder Fehler hat einen Grund (`NeuralFailure`: keine Verbindung,
+  Server, Speicher, beschädigt, sonst), den die Zeile der Stimme nennt, mit „Nochmal“.
+  `NeuralVoicesState.statusOf` (rein) ist der Zustand je Stimme: installiert · lädt · verfügbar
+  (mit Grund). Fertig geladen → die Sprache liest mit dieser Stimme
+  (`ListenController.downloadNeural`); Löschen setzt sie auf „Automatisch“.
+* **Wiedergabe** (`NeuralSpeaker`, für Online- und Gerätestimmen): ein Thread erzeugt Satz für
+  Satz, ein zweiter spielt über `AudioTrack` (Float-PCM, Stream), bis zu 20 s Vorlauf. Eine
+  Stimme ist ein `NeuralSynth` (`SherpaSynth` oder `OnlineSynth`); Tonhöhe macht die Online-Stimme
+  selbst, bei Gerätestimmen `PlaybackParams`. Callbacks wie bei TextToSpeech (Teil startet, Satz
+  startet, Teil fertig, der letzte erst, wenn er wirklich zu hören war), mit dem `session` des
+  Controllers markiert. Mini-Player, Fortschritt, Pause/Weiter, Tempo-Chip, satzgenaues
+  Weiterlesen und Audio-Fokus gelten für alle drei Arten gleich.
 * **Bibliothek** (`NeuralRuntime`, `createNeuralEngine()` in `NeuralEngineFactory.kt`): sherpa-onnx
   ≥ 2.0 kann Piper-Stimmen nicht mehr aus Text sprechen (espeak-ng entfernt, weil GPL); darum
   sherpa-onnx **1.13.8** (Apache-2.0; ONNX Runtime statisch gelinkt, MIT; **espeak-ng GPL-3.0** in
   `libsherpa-onnx-jni.so`). `app/libs/sherpa-onnx-tts-1.13.8.aar` ist das Static-Link-AAR des
   Releases, gekürzt auf arm64-v8a, armeabi-v7a und x86_64; Release packt nur die beiden ARM-ABIs
   ein (eine Universal-APK für den Updater), Debug zusätzlich x86_64 für den Emulator; die
-  nativen Bibliotheken liegen komprimiert in der APK (`useLegacyPackaging`). Release-APK:
-  3,47 MB (v3.5.0) → 20,6 MB (unkomprimiert wären es 44,2 MB). ProGuard behält die
-  TTS-Konfigurationsklassen (JNI liest ihre Felder per Name). Fehlt die Bibliothek für das ABI
-  des Geräts oder lädt sie nicht, bleibt „Natürliche Stimmen“ verborgen.
+  nativen Bibliotheken liegen komprimiert in der APK (`useLegacyPackaging`). **Geladen wird sie
+  erst, wenn eine Gerätestimme liest oder probegehört wird** (auf dem Thread des Sprechers), nie,
+  weil die Einstellungen offen sind: `NeuralRuntime.supported` schaut nur, ob die Datei für den
+  Prozessor des Handys installiert ist (übersetzte ARM-Bibliotheken auf einem x86-Emulator zählen
+  nicht, sie stürzen ab). Die mitgelieferte Stimme liest sherpa-onnx direkt aus den Assets; nur
+  die Phonem-Daten werden beim ersten Gebrauch entpackt (`BundledVoice`). ProGuard behält die
+  TTS-Konfigurationsklassen (JNI liest ihre Felder per Name). Release-APK: 3,47 MB (v3.5.0) →
+  20,6 MB (v3.6.0, Bibliothek) → **48,7 MB** (mit der Stimme in der APK).
 
 Kein DI-Framework: `AppContainer` (ein Objekt pro Prozess) wird über `context.container`
 erreicht, Vorlesen über `context.listen`. ViewModels über `viewModelFactory { initializer { … } }`.

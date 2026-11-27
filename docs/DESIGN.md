@@ -209,9 +209,12 @@ dem Entwurf, den der Besitzer gewählt hat):
 * Hinweise (offline, Quellen antworten nicht, nichts vollständig lesbar …) als **schmales
   getöntes Band** unter der Leiste – keine Kartenstapel vor der ersten Meldung. „Weitere Artikel
   werden geprüft …“ schließt die Karte eines Themas als ruhige Zeile ab.
-* **Zuhören**: Android TextToSpeech (in der Sprache der Nachrichten) liest Schlagzeile + Teaser vor; ein schwebender
+* **Zuhören**: eine Stimme (in der Sprache der Nachrichten) liest Schlagzeile + Teaser vor: mit Netz
+  eine Online-Stimme, sonst die Stimme auf dem Gerät, sonst die des Handys. Ein schwebender
   Glas-Mini-Player (über dem Seitenindikator) zeigt Titel, Tempo-Chip („1,25×“, Antippen wechselt
   1× → 1,25× → 1,5× → 2× → 0,75×, sofort hörbar), Pause/Weiter, Stopp; Antippen öffnet den Artikel.
+  Fällt die Online-Stimme aus, liest eine Offline-Stimme am selben Satz weiter, und die Statuszeile
+  sagt es leise („LIEST VOR · OFFLINE-STIMME“), ohne Knopf und ohne Dialog.
   Stimme, Sprache, Tempo und Tonhöhe stehen in Einstellungen → Vorlesen.
 * Unten „Mehr entdecken“ (Kategorien, denen du noch nicht folgst) und ein ruhiger Ausklang
   (Stand, Anzahl Meldungen, kleines „Bis später ☀️“). Mit sparsamen Effekten (§9) ist alles Glas
@@ -318,19 +321,33 @@ gefüllte Pill.
    Zeile, was passiert) und direkt darunter die Zeile „Gelesen & ausgeblendet“ (Zähler, Chevron);
    „In der App lesen“, „Nur lesbare Artikel“, „Lange Artikel ausblenden“ (Standard an: normal lange
    Nachrichten, keine Romane), „Vorladen“.
-7. **Vorlesen**: Sprachausgabe als Pills (nur bei mehreren Engines, z. B. Samsung · Google),
-   Sprache (Automatisch · feste Sprache), „Stimme für …“ (Sprach-Chips, wenn mehrere zählen),
-   „Am liebsten“ Egal · Weiblich · Männlich (nur Geschlechter, die eine Stimme verrät), Stimmen als
-   Radio-Zeilen („Stimme 1 · weiblich · offline“, Region · Qualität) mit rundem Probehören-Knopf
-   (Equalizer, während die Probe läuft), „Automatisch“ zuerst; Tempo als große Zahl („1,25×“) und
-   Tonhöhe in Worten, je mit ruhigem Slider und Hörprobe beim Loslassen; ehrliche Hinweise (keine
-   Stimme, nur online, gewählte Stimme fehlt) als Lamina-Zeile; „Weitere Stimmen installieren“.
-   Darunter „Natürliche Stimmen“ (nur, wenn die Sprachbibliothek lädt): Overline in Akzentfarbe,
-   ein Satz dazu, bei mobilen Daten ein Lamina-Hinweis; geladene Stimmen sind Radio-Zeilen wie die
-   der Engine („Thorsten · männlich“, „Aufnahmen: Thorsten-Voice · CC0“) mit Probehören und
-   Löschen, die anderen zeigen dieselben zwei Zeilen und eine Pill „Laden · 21 MB“, ein laufender
-   Download Balken, „8 von 21 MB“ und Abbrechen; zuletzt die Herkunft in einer ruhigen Zeile. Wo
-   es hilft, eine Lamina-Karte zu „Google Sprachausgabe“ mit einer Pill (laden bzw. verwenden).
+7. **Vorlesen**: **eine** Glaskarte (16 dp Innenabstand) für alles rund um die Stimme, von oben
+   nach unten:
+   * **Stimmwahl je Vorlesesprache.** Zugeklappt eine Zeile: „Stimme für Deutsch“, darunter eine
+     kleine Marke für die Art (Online · Auf dem Gerät · Handy) und wer gerade liest („Automatisch ·
+     Tanja“), rechts ein Chevron. Aufgeklappt **eine** Radio-Liste über alle Arten: „Automatisch“
+     („Liest gerade mit Tanja“, darunter nur bei „Automatisch“ die Pills Egal · Weiblich ·
+     Männlich), die Online-Stimmen („Tanja · weiblich“, Marke „Online“, bei Sprachen mit mehreren
+     Ländern das Land), die Stimmen auf dem Gerät (Marke „Auf dem Gerät“; „In der App enthalten“
+     oder die Größe „21 MB“, bei mobilen Daten „21 MB über mobile Daten“) und, hinter „Stimmen des
+     Handys (8)“, die der Sprachausgabe (Marke „Handy“, Qualität; dort auch die Sprachausgabe als
+     Pills, wenn es mehrere gibt, andere Regionen und „Weitere Stimmen installieren“). Jede Zeile
+     hat rechts den runden Probehören-Knopf (Equalizer, während die Probe läuft).
+   * **Download in der Zeile**: eine Stimme, die noch nicht da ist, hat statt Probehören einen
+     runden Laden-Knopf (die ganze Zeile lädt); beim Laden Balken, „8 von 21 MB“ und ✕ zum
+     Abbrechen, dann „Wird entpackt …“; danach Probehören und Papierkorb. Scheitert es, steht der
+     Grund in der Achtungsfarbe in der Zeile (keine Verbindung · GitHub liefert nicht · zu wenig
+     Speicher · Datei beschädigt) und der Knopf wird zu „Nochmal“.
+   * **„Nur offline vorlesen“** als Schalter mit einer Zeile, die sagt, was gilt: aus = Online-Stimmen
+     lesen, ihr Text geht an Microsoft; an = kein Text verlässt das Handy (die Online-Stimmen
+     verschwinden dann aus der Liste).
+   * **Tempo** und **Tonhöhe**: Name links, Wert rechts („1,25×“, „Etwas höher“), darunter der
+     ruhige Slider, Hörprobe beim Loslassen.
+   * **Sprache** (Automatisch · feste Sprache) als Pills mit einer Zeile dazu.
+   * **„Quellen & Lizenzen“** zugeklappt am Ende: woher jede Art Stimme kommt, je Stimme auf dem
+     Gerät Aufnahmen und Lizenz, und dass die Online-Schnittstelle inoffiziell ist.
+   Keine erklärenden Absätze, kein zweiter Block: Hinweise erscheinen nur, wenn etwas nicht stimmt
+   (gewählte Stimme fehlt, Stimme lädt auf diesem Handy nicht, Probehören ohne Netz).
 8. **Darstellung**: drei Vorschau-Kacheln (Mini-Handy mit Himmel + Glaskarte) für
    System/Hell/Dunkel; Akzentfarben als große Farbperlen mit gleitendem Auswahlring + Name;
    **Effekte** als drei Pills mit Symbol (Automatisch · Volle Effekte · Sparsam) und darunter
