@@ -96,6 +96,14 @@ class NeuralVoicesTest {
     fun `the catalog offers one or two freely licensed voices per language`() {
         val all = NeuralVoiceCatalog.ALL
         assertEquals(all.size, all.map { it.id }.distinct().size)
+        // One German voice ships with the app; it is the offline voice "Automatisch" reads German with.
+        assertEquals(listOf("de_DE-thorsten-high"), all.filter { it.bundled }.map { it.id })
+        assertEquals("de_DE-thorsten-high", NeuralVoiceCatalog.best("de", setOf("de_DE-thorsten-high"))?.id)
+        assertNull(NeuralVoiceCatalog.best("de", emptySet()))
+        // A preferred gender wins where a voice has it.
+        val english = NeuralVoiceCatalog.forLanguage("en").map { it.id }.toSet()
+        assertEquals(VoiceGender.FEMALE, NeuralVoiceCatalog.best("en", english, VoiceGender.FEMALE)?.gender)
+        assertEquals(VoiceGender.MALE, NeuralVoiceCatalog.best("en", english, VoiceGender.MALE)?.gender)
         listOf("de", "en", "fr", "es", "it").forEach { language ->
             val voices = NeuralVoiceCatalog.forLanguage(language)
             assertTrue("$language: ${voices.size}", voices.size in 1..2)
@@ -113,6 +121,25 @@ class NeuralVoicesTest {
         assertEquals(1, NeuralVoiceCatalog.byId("es_ES-sharvard-medium")?.speaker)
         assertNull(NeuralVoiceCatalog.byId("en_US-lessac-medium"))
         assertTrue(NeuralVoiceCatalog.forLanguage("nl").isEmpty())
+    }
+
+    @Test
+    fun `every stored voice has the gender of its recordings`() {
+        // From each voice's model card; the pitch of each voice was measured on 2026-11-24 as well.
+        val expected = mapOf(
+            "de_DE-thorsten-high" to VoiceGender.MALE,
+            "en_US-ljspeech-medium" to VoiceGender.FEMALE,
+            "en_US-norman-medium" to VoiceGender.MALE,
+            "fr_FR-siwis-medium" to VoiceGender.FEMALE,
+            "fr_FR-gilles-low" to VoiceGender.MALE,
+            "es_ES-davefx-medium" to VoiceGender.MALE,
+            "es_ES-sharvard-medium" to VoiceGender.FEMALE,
+            "it_IT-paola-medium" to VoiceGender.FEMALE,
+        )
+        assertEquals(expected, NeuralVoiceCatalog.ALL.associate { it.id to it.gender })
+        // Kerstin (a low, 16 kHz voice the owner heard as male) and Thorsten medium are gone.
+        assertNull(NeuralVoiceCatalog.byId("de_DE-kerstin-low"))
+        assertNull(NeuralVoiceCatalog.byId("de_DE-thorsten-medium"))
     }
 
     @Test
@@ -171,7 +198,7 @@ class NeuralVoicesTest {
         val voice = NeuralVoice(id, "de", "DE", "Test", VoiceGender.MALE, bytes.size.toLong(), sha256(bytes), "Test", "CC0")
         server.enqueue(MockResponse().setBody(Buffer().write(bytes)))
         val root = temp.newFolder("neural-voices")
-        val store = NeuralVoices(root, OkHttpClient(), scope, release = server.url("/tts-models").toString().trimEnd('/'))
+        val store = NeuralVoices(root, OkHttpClient(), scope, release = server.url("/tts-models").toString().trimEnd('/'), catalog = listOf(voice))
         var installed = false
         store.download(voice) { installed = true }
         withTimeout(10_000) { store.state.first { id in it.installed } }
@@ -194,9 +221,11 @@ class NeuralVoicesTest {
         val voice = NeuralVoice(id, "de", "DE", "Test", VoiceGender.MALE, bytes.size.toLong(), "0".repeat(64), "Test", "CC0")
         server.enqueue(MockResponse().setBody(Buffer().write(bytes)))
         val root = temp.newFolder("neural-voices")
-        val store = NeuralVoices(root, OkHttpClient(), scope, release = server.url("/").toString().trimEnd('/'))
+        val store = NeuralVoices(root, OkHttpClient(), scope, release = server.url("/").toString().trimEnd('/'), catalog = listOf(voice))
         store.download(voice) { fail("must not install") }
         val state = withTimeout(10_000) { store.state.first { id in it.failed } }
+        assertEquals(NeuralFailure.DAMAGED, state.failed[id])
+        assertEquals(NeuralStatus.Available(NeuralFailure.DAMAGED), state.statusOf(voice))
         assertFalse(id in state.installed)
         assertTrue(state.downloads.isEmpty())
         assertFalse(File(root, id).exists())
@@ -206,13 +235,24 @@ class NeuralVoicesTest {
     @Test
     fun `installed voices are found again after a restart, half downloads are cleared`() = runBlocking {
         val root = temp.newFolder("neural-voices")
-        val thorsten = NeuralVoiceCatalog.byId("de_DE-thorsten-medium")!!
-        NeuralArchive.unpack(ByteArrayInputStream(archive("x", voiceFiles(thorsten.id))), File(root, thorsten.id), "de")
+        val linda = NeuralVoiceCatalog.byId("en_US-ljspeech-medium")!!
+        NeuralArchive.unpack(ByteArrayInputStream(archive("x", voiceFiles(linda.id))), File(root, linda.id), "en")
         File(root, ".partial/leftover").apply { parentFile!!.mkdirs(); writeText("half") }
+        // A voice an earlier version offered: its 20 MB go, nobody can choose it any more.
+        File(root, "de_DE-kerstin-low/de_DE-kerstin-low.onnx").apply { parentFile!!.mkdirs(); writeText("model") }
         val store = NeuralVoices(root, OkHttpClient(), scope)
         val state = withTimeout(5_000) { store.state.first { it.loaded } }
-        assertEquals(setOf(thorsten.id), state.installed)
+        // The voice that ships with the app is always there, without any file under the folder.
+        assertEquals(setOf(linda.id, "de_DE-thorsten-high"), state.installed)
         assertFalse(File(root, ".partial").exists())
+        assertFalse(File(root, "de_DE-kerstin-low").exists())
+        val bundled = store.files("de_DE-thorsten-high")!!
+        assertTrue(bundled.bundled)
+        assertEquals("voices/de_DE-thorsten-high/de_DE-thorsten-high.onnx", bundled.model.invariantSeparatorsPath)
+        assertEquals(File(root, "de_DE-thorsten-high/espeak-ng-data"), bundled.dataDir)
+        // It cannot be deleted.
+        store.delete("de_DE-thorsten-high")
+        assertNotNull(store.files("de_DE-thorsten-high"))
     }
 
     @Test
