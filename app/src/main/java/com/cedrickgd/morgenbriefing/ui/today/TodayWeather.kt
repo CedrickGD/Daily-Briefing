@@ -3,6 +3,7 @@ package com.cedrickgd.morgenbriefing.ui.today
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -26,7 +29,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,25 +51,33 @@ import com.cedrickgd.morgenbriefing.data.model.DayWeather
 import com.cedrickgd.morgenbriefing.data.model.WeatherCard
 import com.cedrickgd.morgenbriefing.domain.Condition
 import com.cedrickgd.morgenbriefing.domain.Fmt
+import com.cedrickgd.morgenbriefing.domain.PlaceOutlook
+import com.cedrickgd.morgenbriefing.domain.WeatherOutlook
 import com.cedrickgd.morgenbriefing.domain.condition
 import com.cedrickgd.morgenbriefing.domain.precipKind
 import com.cedrickgd.morgenbriefing.i18n.AppLanguage
 import com.cedrickgd.morgenbriefing.i18n.FeedStrings
 import com.cedrickgd.morgenbriefing.i18n.LocalAppLanguage
+import com.cedrickgd.morgenbriefing.i18n.WeatherStrings
 import com.cedrickgd.morgenbriefing.i18n.feedStrings
 import com.cedrickgd.morgenbriefing.ui.brief.WeatherUi
-import com.cedrickgd.morgenbriefing.ui.components.ClothingSection
+import com.cedrickgd.morgenbriefing.ui.components.ClothingRow
 import com.cedrickgd.morgenbriefing.ui.components.CountUpTemperature
-import com.cedrickgd.morgenbriefing.ui.components.DayCurveSection
+import com.cedrickgd.morgenbriefing.ui.components.DayList
 import com.cedrickgd.morgenbriefing.ui.components.FloatingEmoji
-import com.cedrickgd.morgenbriefing.ui.components.WeatherNowDetails
+import com.cedrickgd.morgenbriefing.ui.components.HourStrip
+import com.cedrickgd.morgenbriefing.ui.components.WeatherDetailTiles
 import com.cedrickgd.morgenbriefing.ui.components.entrance
 import com.cedrickgd.morgenbriefing.ui.components.heroDescription
 import com.cedrickgd.morgenbriefing.ui.components.motionDisabled
+import com.cedrickgd.morgenbriefing.ui.components.rememberBerlinMinute
 import com.cedrickgd.morgenbriefing.ui.components.rememberEntrance
 import com.cedrickgd.morgenbriefing.ui.glass.GlassLevel
 import com.cedrickgd.morgenbriefing.ui.glass.glass
 import com.cedrickgd.morgenbriefing.ui.news.CardInset
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 
 /** From this rain probability on (in the day window) the summary names the rain instead of "trocken". */
 internal const val RAIN_NOTE_FROM = 30
@@ -102,15 +116,29 @@ internal fun rainNote(day: DayWeather, lang: AppLanguage): String {
 }
 
 /**
- * The weather of "Heute" as one compact glass card (docs/DESIGN.md §7). Collapsed: the
- * condition, the big serif temperature, "Ort · Zustand" and one line "min – max · Regen/trocken ·
- * Kleidungstipp", and a chevron. A tap expands it smoothly to what the separate cards showed: the
- * day's headline, "Vor der Tür" (felt temperature, chips, the note for leaving the house), the day
- * curve with its scrubber and the clothing pieces – each as the weather blocks in the settings
- * allow ([cards]). Warnings are not part of it: they stay visible below the card.
+ * The line under the place while the card is open: "↑ 3° ↓ -1° · gefühlt -6°", today's highest and
+ * lowest temperature at home and what it feels like now. Without a range for today (an old
+ * snapshot whose window is tomorrow's) only the felt temperature. Pure.
+ */
+internal fun weatherHeroLine(weather: WeatherUi, today: LocalDate, lang: AppLanguage): String {
+    val snapshot = weather.snapshot
+    val range = WeatherOutlook.todayRange(snapshot, today)
+    return listOfNotNull(
+        range?.let { (low, high) -> "↑ ${Fmt.temp(high)}  ↓ ${Fmt.temp(low)}" },
+        WeatherStrings.of(lang).feelsLike(Fmt.temp(snapshot.home.current.feels)),
+    ).joinToString(" · ")
+}
+
+/**
+ * The weather of "Heute" as one glass card (docs/DESIGN.md §7). Collapsed: the condition, the big
+ * serif temperature, "Ort · Zustand" and one line "min – max · Regen/trocken · Kleidungstipp", and
+ * a chevron. A tap opens it: the header grows into the hero (bigger temperature, "↑ max ↓ min ·
+ * gefühlt"), and below it follow the day's headline, the hours from now on as a strip to slide,
+ * the days ahead, the readings as tiles and what to wear, each as the weather blocks in the
+ * settings allow ([cards]). Warnings are not part of it: they stay visible below the card.
  *
- * Everything in the card stands on one edge, [CardInset] from the glass on both sides: the header,
- * every label, the chips and the day curve, whose first and last hour sit exactly on that edge.
+ * Everything in the card stands on one edge, [CardInset] from the glass on both sides. Only the
+ * hourly strip runs from glass to glass, since it scrolls; its first column starts on that edge.
  *
  * @param expanded remembered across launches by the caller.
  * @param onCustomize opens the switches for the card's blocks in the settings.
@@ -131,16 +159,18 @@ internal fun WeatherSummaryCard(
     val strings = feedStrings()
     val colors = MaterialTheme.colorScheme
     val still = motionDisabled()
+    val now by rememberBerlinMinute()
+    val today = now.toLocalDate()
     val place = remember(weather, language) { weatherPlaceLine(weather, language) }
     val summary = remember(weather, cards, language) { weatherSummaryLine(weather, cards, language) }
+    val heroLine = remember(weather, today, language) { weatherHeroLine(weather, today, language) }
     val description = remember(weather, summary, language) {
         heroDescription(snapshot.home, condition, language) + ". " + summary
     }
-    val chevron by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
-        label = "weatherChevron",
-    )
+    val settle = if (still) snap<Float>() else spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+    val chevron by animateFloatAsState(if (expanded) 180f else 0f, settle, label = "weatherChevron")
+    // Open, the header is the card's hero: the temperature and its emoji take a step up in size.
+    val hero by animateFloatAsState(if (expanded) 1f else 0f, settle, label = "weatherHero")
 
     Column(
         modifier
@@ -166,14 +196,14 @@ internal fun WeatherSummaryCard(
                 .padding(start = CardInset, end = 12.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FloatingEmoji(condition.emoji(current.isDay), size = 32.sp)
+            FloatingEmoji(condition.emoji(current.isDay), size = (32f + 6f * hero).sp)
             Spacer(Modifier.width(12.dp))
             CountUpTemperature(
                 target = current.temp,
                 style = TextStyle(
                     fontFamily = FontFamily.Serif,
-                    fontSize = 36.sp,
-                    lineHeight = 40.sp,
+                    fontSize = (36f + 12f * hero).sp,
+                    lineHeight = (40f + 14f * hero).sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = (-0.5).sp,
                 ),
@@ -187,10 +217,11 @@ internal fun WeatherSummaryCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (summary.isNotBlank()) {
+                val line = if (expanded) heroLine else summary
+                if (line.isNotBlank()) {
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = summary,
+                        text = line,
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                         // One line; large font sizes may take a second one instead of losing the tip.
@@ -210,79 +241,153 @@ internal fun WeatherSummaryCard(
             )
         }
         if (expanded) {
-            ExpandedWeather(weather, cards, onCustomize, Modifier.padding(horizontal = CardInset))
+            ExpandedWeather(weather, cards, now.toLocalDateTime().truncatedTo(ChronoUnit.HOURS), onCustomize)
         }
     }
 }
 
-/** Between two blocks of the expanded card (headline, "Vor der Tür", day curve, clothing). */
-private val BlockGap = 20.dp
+/** Between two sections of the open card, and between a hairline and what it separates. */
+private val SectionGap = 16.dp
 
-/** The day in one serif sentence: the lead of the expanded card, a step above everything below it. */
+/** The day in one serif sentence, right under the hero. */
 private val HeadlineStyle = TextStyle(
     fontFamily = FontFamily.Serif,
     fontWeight = FontWeight.SemiBold,
-    fontSize = 20.sp,
-    lineHeight = 26.sp,
+    fontSize = 18.sp,
+    lineHeight = 24.sp,
 )
 
 /**
- * What the card adds when expanded; fades in each time it opens. One rhythm top to bottom: the
- * day's headline as the lead, then the blocks, each an overline with its content 8 dp below and
- * [BlockGap] to the next, and last the way to the switches that show or hide them.
+ * What the card adds when open; fades in each time. Top to bottom, [SectionGap] apart and all on
+ * the card's edge: the day's headline (it closes the hero), a hairline, the hourly strip, a
+ * hairline, the days ahead, the detail tiles, what to wear, and last the way to the switches that
+ * show or hide the blocks. [hour] is the running hour.
  */
 @Composable
-private fun ExpandedWeather(weather: WeatherUi, cards: Set<WeatherCard>, onCustomize: () -> Unit, modifier: Modifier = Modifier) {
+private fun ExpandedWeather(
+    weather: WeatherUi,
+    cards: Set<WeatherCard>,
+    hour: LocalDateTime,
+    onCustomize: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
+    val snapshot = weather.snapshot
     val entrance = rememberEntrance(durationMillis = 360)
+    val edge = Modifier.padding(horizontal = CardInset)
+    val places = remember(snapshot) { WeatherOutlook.places(snapshot) }
+    var picked by rememberSaveable { mutableIntStateOf(0) }
+    val outlook = places[picked.coerceIn(0, places.lastIndex)]
+
     Column(modifier.fillMaxWidth().entrance(entrance, distance = 8.dp)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(colors.onSurface.copy(alpha = 0.10f)),
-        )
-        Spacer(Modifier.height(16.dp))
         if (weather.headline.isNotBlank()) {
             Text(
                 text = weather.headline,
                 style = HeadlineStyle,
                 color = colors.onSurface,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = edge.padding(top = 2.dp),
             )
-            Spacer(Modifier.height(BlockGap))
+            Spacer(Modifier.height(SectionGap))
         }
-        WeatherNowDetails(weather.snapshot)
         if (WeatherCard.CURVE in cards) {
-            Spacer(Modifier.height(BlockGap))
-            DayCurveSection(weather.snapshot)
+            val hours = remember(outlook, snapshot, hour) {
+                val reading = snapshot.home.current.takeIf { outlook === places.first() }
+                WeatherOutlook.hourColumns(outlook.hourly, reading, hour)
+            }
+            val days = remember(outlook, hour) { WeatherOutlook.dayRows(outlook.days, hour.toLocalDate()) }
+            Hairline(edge)
+            if (places.size > 1) {
+                PlaceSwitch(places, picked, onPick = { picked = it }, modifier = edge.padding(top = 4.dp))
+            }
+            if (hours.size >= 2) {
+                HourStrip(hours, edge = CardInset, modifier = Modifier.padding(vertical = if (places.size > 1) 4.dp else 6.dp))
+            }
+            if (days.size >= 2) {
+                Hairline(edge)
+                DayList(days, edge.padding(vertical = 8.dp))
+            } else {
+                Spacer(Modifier.height(SectionGap - 6.dp))
+            }
+        } else {
+            Hairline(edge)
+            Spacer(Modifier.height(SectionGap))
         }
+        WeatherDetailTiles(snapshot, edge)
         if (WeatherCard.CLOTHING in cards) {
-            weather.clothing?.let { advice ->
-                Spacer(Modifier.height(BlockGap))
-                ClothingSection(advice)
+            weather.clothing?.takeIf { it.items.isNotEmpty() }?.let { advice ->
+                Spacer(Modifier.height(SectionGap))
+                ClothingRow(advice, edge)
             }
         }
-        Spacer(Modifier.height(8.dp))
-        CustomizeLink(onCustomize)
+        Spacer(Modifier.height(4.dp))
+        CustomizeLink(onCustomize, edge)
         Spacer(Modifier.height(4.dp))
     }
 }
 
-/** "Blöcke ein- und ausblenden": to the switches for the day curve and the clothing in the settings. */
 @Composable
-private fun CustomizeLink(onClick: () -> Unit) {
+private fun Hairline(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)),
+    )
+}
+
+/**
+ * Which place the hours and days are for, when the day is spent somewhere else than at home: the
+ * two names as tabs, the chosen one in the text colour over a soft fill.
+ */
+@Composable
+private fun PlaceSwitch(places: List<PlaceOutlook>, picked: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Row(modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+        places.forEachIndexed { index, outlook ->
+            val selected = index == picked
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .weight(1f, fill = false)
+                    .clip(RoundedCornerShape(14.dp))
+                    .selectable(selected = selected, role = Role.Tab, onClick = { onPick(index) }),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = outlook.place.name,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (selected) colors.onSurface else colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(colors.onSurface.copy(alpha = if (selected) 0.08f else 0f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+            if (index < places.lastIndex) Spacer(Modifier.width(4.dp))
+        }
+    }
+}
+
+/** "Blöcke ein- und ausblenden": a quiet way to the switches for the hours and the clothing in the settings. */
+@Composable
+private fun CustomizeLink(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier
+        modifier = modifier
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(14.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.Tune, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+        Icon(Icons.Rounded.Tune, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(8.dp))
-        Text(text = feedStrings().weatherCustomize, style = MaterialTheme.typography.labelLarge, color = colors.primary)
+        Text(text = feedStrings().weatherCustomize, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
     }
 }
 

@@ -132,45 +132,55 @@ dem Entwurf, den der Besitzer gewählt hat):
 
 * **Kopf** direkt auf dem Himmel: Datums-Overline und der Gruß in Serif (headlineSmall). Keine
   Knöpfe mehr im Kopf – Suche und Themen sitzen in der Feed-Leiste.
-* **Wetter als eine kompakte Glaskarte** (26 dp Radius): zugeklappt Wetter-Emoji, große
+* **Wetter als eine Glaskarte** (26 dp Radius): zugeklappt Wetter-Emoji, große
   Serif-Temperatur, „Ort · Zustand“ und **eine** Zeile „min – max · Regen 60 % / trocken ·
   Kleidungstipp“, rechts ein Chevron. Antippen klappt sie weich auf (`animateContentSize`, Chevron
   dreht sich). Auf/zu bleibt über App-Starts erhalten.
   **Warnungen** stehen immer sichtbar unter der Karte (getönte Glas-Banner), auch zugeklappt.
-  * **Eine Kante.** Alles in der Karte steht 16 dp vom Glas (`CardInset`), links wie rechts: Kopf,
-    Headline, Overlines, Chips – und die Tageskurve, deren erste Stunde genau auf der Textkante
-    beginnt und deren letzte genau auf ihr endet. Nichts ragt in den Innenabstand (die Kurve tat
-    das bis v3.6.0 und las sich als zweite, verzogene Kante).
-  * **Ein Rhythmus.** Aufgeklappt von oben nach unten: Haarlinie, 16 dp, die **Serif-Headline des
-    Tages** (20 sp, der Aufmacher der Karte), dann Blöcke mit je **20 dp** Abstand. Jeder Block ist
-    eine Overline und 8 dp darunter sein Inhalt:
-    1. **„VOR DER TÜR · Ort · 07:12“**: eine Chip-Reihe (gefühlt, Regen, Wind, Sonne, bei schlechter
-       Sicht die Sicht) und 12 dp darunter der eine Satz fürs Losgehen. Der Zustand steht schon im
-       Kopf der Karte und wird nicht wiederholt.
-    2. **„LEIPZIG · 10–18 UHR“**: die Stunden-Anzeige und die Tageskurve (siehe unten). Der
-       zusammenfassende Satz unter der Kurve ist weg: Headline, Kurve und Anzeige sagen dasselbe.
-    3. **„ANZIEHEN“**: die Teile als ruhige Chips in Akzent-Tönung (dieselbe Chip-Form wie oben,
-       keine Kacheln mehr) und der Rat in einem Satz.
-    Zuletzt eine Zeile in Akzentfarbe, **„Blöcke ein- und ausblenden“**: sie führt zu den Schaltern
-    in Einstellungen → Wetter. Block 2 und 3 gibt es nur, wenn ihr Schalter an ist.
-  * **Tageskurve zum Anfassen.** Ein Canvas, 174 dp hoch (wächst mit der Schriftgröße). Fest
-    beschriftet ist nur, was man auf einen Blick braucht: die **wärmste** Stunde über und die
-    **kälteste** unter ihrem Ring (Serif, wie jede große Zahl), **ein Emoji je Wetterabschnitt**
-    (über dem Abschnitt zentriert, zu dichte entfallen), niedrige **Regenbalken** auf der
-    Grundlinie (höher und kräftiger mit der Wahrscheinlichkeit) und auf der Achse **jede zweite
-    Stunde** (auf breiten Fenstern jede). Läuft das Zeitfenster gerade, tritt die Linie vor „jetzt“
-    zurück (40 %).
-    Alles Weitere steckt im **Schieber**: waagerecht über die Kurve ziehen (oder eine Stunde
-    antippen) bewegt eine Linie mit Punkt auf der Kurve und einer Akzent-Pille auf der Achse; sie
-    rastet auf Stunden ein, federnd, mit einem leichten Tick je Stunde (die Haptik-Einstellung des
-    Systems entscheidet). Über der Kurve nennt die **Stunden-Anzeige** diese Stunde: Emoji, die
-    Temperatur groß in Serif, „14 Uhr · sonnig“ und „Regen 10 % · Wind 12 km/h“; ihre Größe
-    ändert sich beim Ziehen nie. 2,5 s nach dem Loslassen gleitet der Schieber zurück: auf
-    **„jetzt“**, oder auf die wärmste Stunde, wenn das Fenster nicht läuft (morgen, vorbei).
-    Das waagerechte Ziehen gehört der Kurve (kein Seitenwechsel, §3); senkrecht scrollt die Seite
-    wie überall. Für Screenreader ist die Kurve ein Schieberegler, der die gewählte Stunde
-    ansagt, und eine so gewählte Stunde bleibt stehen; mit Tastatur wählen ← → die Stunde.
-    „Animationen entfernen“ und sparsame Effekte (§9): der Schieber springt statt zu federn.
+  Aufgeklappt folgt die Karte dem Aufbau einer Wetter-App (Vorbild für die Ordnung: Samsung
+  Wetter; Glas, Serif und Farben bleiben unsere): Zahlen statt Sätze, ein Block je Frage.
+  * **Eine Kante, ein Rhythmus.** Alles steht 16 dp vom Glas (`CardInset`), links wie rechts.
+    Zwischen zwei Blöcken liegen 16 dp. Getrennt wird mit Haarlinien (Text-Blöcke) oder durch
+    eigene Flächen (Kacheln), nie mit Overline + Absatz. Kein Fließtext in der Karte außer der
+    einen Headline.
+  * **1. Hero.** Der Kopf der Karte wächst beim Aufklappen: Temperatur 36 → 48 sp, Emoji 32 →
+    38 sp. Unter „Ort · Zustand“ steht dann „↑ max ↓ min · gefühlt“ (Tageswerte am Zuhause-Ort).
+    Darunter schließt die **Serif-Headline des Tages** (18 sp, höchstens drei Zeilen) den Hero ab.
+  * **2. Stundenleiste** (Schalter „Tagesverlauf“): die nächsten **24 Stunden ab jetzt** als eine
+    Reihe gleich breiter Spalten (mind. 52 dp, breiter bei großer Schrift), waagerecht zu wischen.
+    Je Spalte: Uhrzeit („17:00“, englisch „5 pm“), Wetter-Emoji, Temperatur, und nur bei Regen
+    ein Tropfen mit der Wahrscheinlichkeit (Regenblau; die Zeile entfällt ganz, wenn keine Stunde
+    Regen hat). Die Temperaturen sitzen auf **einer Linie**, die durch alle Spalten läuft (2 dp,
+    Akzent, Punkt je Stunde, kein Flächenverlauf): Leiste und Kurve sind ein Objekt. Die Linie
+    spannt mindestens 8° auf, ein gleichmäßiger Tag ist darum eine ruhige Linie mit einer Reihe
+    Zahlen und keine leere Fläche.
+    **„Jetzt“** ist die erste Spalte: weiche Fläche dahinter, größerer Punkt, und sie zeigt den
+    aktuellen Messwert (nie einen anderen als die große Temperatur). Der **Tageswechsel** ist eine
+    senkrechte Haarlinie; die Mitternachtsspalte trägt statt der Uhrzeit den Wochentag in
+    Akzentfarbe („Sa“).
+    Die Leiste reicht von Glaskante zu Glaskante, ihre erste Spalte beginnt auf der Textkante; an
+    beiden Rändern blendet sie über 16 dp aus. Sie rastet sanft auf ganze Spalten ein. Waagerechtes
+    Ziehen gehört ihr, auch an ihrem Anfang und Ende (kein Seitenwechsel, §3); senkrecht scrollt
+    die Seite. Für Screenreader ist jede Spalte ein Eintrag („18 Uhr 0°, Regen 30 Prozent,
+    bedeckt“). Keine Animation, also nichts, was „Animationen entfernen“ abschalten müsste.
+    Liegen Zuhause- und Tagesort auseinander, stehen über der Leiste beide Ortsnamen als Tabs
+    (48 dp hoch); Leiste und Tagesliste zeigen den gewählten Ort.
+  * **3. Tagesliste** (gehört zum selben Schalter): heute und die fünf Tage danach, je Zeile
+    40 dp: Wochentag („Heute“ halbfett), Emoji, Regen in Regenblau (nur wenn > 0), Minimum,
+    **Spannenbalken**, Maximum. Alle Balken teilen eine Skala vom kältesten Minimum bis zum
+    wärmsten Maximum der Liste. Die Spalten fluchten (jede Textart so breit wie ihr breitester
+    Eintrag). Fehlt dem Balken der Platz (unter 40 dp: 320 dp Breite mit großer Schrift), entfällt
+    er, die Zahlen bleiben.
+  * **4. Kacheln:** ein Raster aus zwei Spalten, alle gleich groß (16 dp Radius, Fläche
+    `onSurface` 6 %, 8 dp Abstand): Symbol + Bezeichnung, darunter der Wert. Gefühlt, Regen (oder
+    Schnee) der nächsten Stunden, Wind, Luftfeuchte, UV-Index des Tages (bei Sicht unter 5 km
+    stattdessen die Sicht), nächster Sonnenauf- oder -untergang. Symbole sind gezeichnete Icons
+    (Material Rounded), keine Emoji: das Emoji bleibt dem Wetterzustand vorbehalten. Eine
+    einzelne letzte Kachel nimmt die ganze Zeile.
+  * **5. Anziehen** (eigener Schalter): die Teile als eine Reihe ruhiger Chips in Akzent-Tönung,
+    ohne Überschrift und ohne Satz. Sie bricht nur um, wenn sie muss.
+    Zuletzt eine leise Zeile, **„Blöcke ein- und ausblenden“** (48 dp Ziel, Farbe
+    `onSurfaceVariant`): sie führt zu den Schaltern in Einstellungen → Wetter.
 * **Feed-Leiste** unter dem Wetter: ein Suchfeld (sieht aus wie ein Feld, ist ein Knopf und
   öffnet die Suche: „Suchen – z. B. champions league, christian sewing“ – zwei Suchbegriffe, nach
   denen gerade gesucht wird, bei jedem Start andere; ohne Netz und Cache „SLV-ETF, Midterms“), rechts
@@ -444,7 +454,6 @@ Der Look ist auf jedem Handy derselbe – Himmel, Glas, Serifen, Farben. Was ein
 | Dialoge | System-Unschärfe hinter dem Fenster | deckende Fläche |
 | Himmel | Aurora mit 60 fps, Partikel bewegt | Aurora mit 10 fps, Partikel stehen |
 | Schleifen | Siegel-Puls, wippendes Wetter-Emoji | still; Equalizer beim Zuhören mit 10 fps |
-| Tageskurve | Schieber federt von Stunde zu Stunde | Schieber springt |
 | Pager | Nachbarseiten verkleinert und in den Himmel getönt | nur verkleinert |
 
 Beim Scrollen hält die Aurora in beiden Stufen still; „Animationen entfernen“ macht in beiden

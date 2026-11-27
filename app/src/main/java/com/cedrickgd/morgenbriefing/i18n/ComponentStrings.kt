@@ -4,33 +4,39 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 
 /**
- * Texts of the shared building blocks in `ui/components` (weather hero, day curve, clothing
- * card, news section header and footer, error details, loading skeleton), of the glass page chrome
+ * Texts of the shared building blocks in `ui/components` (weather card with its hourly strip, list of days,
+ * detail tiles and clothing row, news section header and footer, error details, loading skeleton), of the glass page chrome
  * in `ui/glass` and of the link helpers in `util/Links.kt`.
  */
 interface ComponentStrings {
-    // Home weather hero ("Vor der Tür")
-    /** Overline "VOR DER TÜR · BAD DÜBEN" (the caller upper-cases it). */
-    fun outsideAt(place: String): String
+    // Weather card
     /** Screen-reader summary: "Vor der Tür in Bad Düben: 9°, gefühlt 8°, Nebel". */
     fun outsideDescription(place: String, temp: String, feels: String, condition: String): String
-    fun wind(kmh: Int): String
-    fun gusts(kmh: Int): String
-    fun visibility(km: String): String
-    fun sunrise(clock: String): String
-    fun sunset(clock: String): String
 
-    // Day curve
-    /** "LEIPZIG · 10–18 UHR" (upper-cased by the caller), with tomorrow's prefix. */
-    fun dayCurveTitle(place: String, startHour: Int, endHour: Int, tomorrow: Boolean): String
-    val noHourlyValues: String
-    val now: String
-    /** Screen-reader summary of the curve; [points] are the hours already put into words. */
-    fun chartDescription(place: String, startHour: Int, endHour: Int, tomorrow: Boolean, points: List<String>): String
-    /** One hour of [chartDescription]: "15 Uhr 21°, Regen 60 Prozent". */
+    // Hourly strip and list of days
+    /** The strip's first column, the running hour. */
+    val nowLabel: String
+    /** The first row of the list of days. */
+    val today: String
+    /** One hour for a screen reader: "15 Uhr 21°, Regen 60 Prozent". */
     fun chartPoint(hour: Int, temp: String, rainPercent: Int?): String
+    /** Spoken: "Regen 60 Prozent". */
+    fun rainChance(percent: Int): String
+    /** Spoken: "2° bis 9°". */
+    fun tempRange(min: String, max: String): String
 
-    // Clothing card
+    // Detail tiles
+    val feelsLabel: String
+    val windLabel: String
+    val humidityLabel: String
+    val uvLabel: String
+    val visibilityLabel: String
+    val sunriseLabel: String
+    val sunsetLabel: String
+    fun kmh(value: Int): String
+    fun km(value: String): String
+
+    // Clothing
     val clothingTitle: String
 
     // News section header and page footer
@@ -70,22 +76,23 @@ interface ComponentStrings {
     }
 
     private object De : ComponentStrings {
-        override fun outsideAt(place: String) = "Vor der Tür · $place"
         override fun outsideDescription(place: String, temp: String, feels: String, condition: String) =
             "Vor der Tür in $place: $temp, gefühlt $feels, $condition"
-        override fun wind(kmh: Int) = "Wind $kmh km/h"
-        override fun gusts(kmh: Int) = "Böen $kmh"
-        override fun visibility(km: String) = "Sicht $km km"
-        override fun sunrise(clock: String) = "Sonnenaufgang $clock"
-        override fun sunset(clock: String) = "Sonnenuntergang $clock"
-        override fun dayCurveTitle(place: String, startHour: Int, endHour: Int, tomorrow: Boolean) =
-            (if (tomorrow) "Morgen · " else "") + "$place · $startHour–$endHour Uhr"
-        override val noHourlyValues = "Für dieses Zeitfenster gibt es gerade keine Stundenwerte."
-        override val now = "jetzt"
-        override fun chartDescription(place: String, startHour: Int, endHour: Int, tomorrow: Boolean, points: List<String>) =
-            "Temperaturverlauf ${if (tomorrow) "morgen " else ""}in $place von $startHour bis $endHour Uhr: ${points.joinToString(", ")}."
+        override val nowLabel = "Jetzt"
+        override val today = "Heute"
         override fun chartPoint(hour: Int, temp: String, rainPercent: Int?) =
-            "$hour Uhr $temp" + (rainPercent?.let { ", Regen $it Prozent" } ?: "")
+            "$hour Uhr $temp" + (rainPercent?.let { ", ${rainChance(it)}" } ?: "")
+        override fun rainChance(percent: Int) = "Regen $percent Prozent"
+        override fun tempRange(min: String, max: String) = "$min bis $max"
+        override val feelsLabel = "Gefühlt"
+        override val windLabel = "Wind"
+        override val humidityLabel = "Luftfeuchte"
+        override val uvLabel = "UV-Index"
+        override val visibilityLabel = "Sicht"
+        override val sunriseLabel = "Aufgang"
+        override val sunsetLabel = "Untergang"
+        override fun kmh(value: Int) = "$value km/h"
+        override fun km(value: String) = "$value km"
         override val clothingTitle = "Anziehen"
         override val farewell = "Bis später"
         override val loadingBriefing = "Dein Briefing wird geladen"
@@ -106,22 +113,23 @@ interface ComponentStrings {
 
     private object En : ComponentStrings {
         private fun at(hour: Int) = FormatStrings.of(AppLanguage.EN).hour(hour)
-        override fun outsideAt(place: String) = "Outside · $place"
         override fun outsideDescription(place: String, temp: String, feels: String, condition: String) =
             "Outside in $place: $temp, feels like $feels, $condition"
-        override fun wind(kmh: Int) = "Wind $kmh km/h"
-        override fun gusts(kmh: Int) = "gusts $kmh"
-        override fun visibility(km: String) = "Visibility $km km"
-        override fun sunrise(clock: String) = "Sunrise $clock"
-        override fun sunset(clock: String) = "Sunset $clock"
-        override fun dayCurveTitle(place: String, startHour: Int, endHour: Int, tomorrow: Boolean) =
-            (if (tomorrow) "Tomorrow · " else "") + "$place · ${FormatStrings.of(AppLanguage.EN).hourRange(startHour, endHour)}"
-        override val noHourlyValues = "No hourly values for this time window right now."
-        override val now = "now"
-        override fun chartDescription(place: String, startHour: Int, endHour: Int, tomorrow: Boolean, points: List<String>) =
-            "Temperatures ${if (tomorrow) "tomorrow " else ""}in $place from ${at(startHour)} to ${at(endHour)}: ${points.joinToString(", ")}."
+        override val nowLabel = "Now"
+        override val today = "Today"
         override fun chartPoint(hour: Int, temp: String, rainPercent: Int?) =
-            "${at(hour)} $temp" + (rainPercent?.let { ", rain $it percent" } ?: "")
+            "${at(hour)} $temp" + (rainPercent?.let { ", ${rainChance(it)}" } ?: "")
+        override fun rainChance(percent: Int) = "rain $percent percent"
+        override fun tempRange(min: String, max: String) = "$min to $max"
+        override val feelsLabel = "Feels like"
+        override val windLabel = "Wind"
+        override val humidityLabel = "Humidity"
+        override val uvLabel = "UV index"
+        override val visibilityLabel = "Visibility"
+        override val sunriseLabel = "Sunrise"
+        override val sunsetLabel = "Sunset"
+        override fun kmh(value: Int) = "$value km/h"
+        override fun km(value: String) = "$value km"
         override val clothingTitle = "What to wear"
         override val farewell = "See you later"
         override val loadingBriefing = "Loading your briefing"
@@ -141,22 +149,23 @@ interface ComponentStrings {
     }
 
     private object Fr : ComponentStrings {
-        override fun outsideAt(place: String) = "Dehors · $place"
         override fun outsideDescription(place: String, temp: String, feels: String, condition: String) =
             "Dehors à $place : $temp, ressenti $feels, $condition"
-        override fun wind(kmh: Int) = "Vent $kmh km/h"
-        override fun gusts(kmh: Int) = "rafales $kmh"
-        override fun visibility(km: String) = "Visibilité $km km"
-        override fun sunrise(clock: String) = "Lever du soleil $clock"
-        override fun sunset(clock: String) = "Coucher du soleil $clock"
-        override fun dayCurveTitle(place: String, startHour: Int, endHour: Int, tomorrow: Boolean) =
-            (if (tomorrow) "Demain · " else "") + "$place · $startHour–$endHour h"
-        override val noHourlyValues = "Pas de valeurs horaires pour ce créneau pour le moment."
-        override val now = "maint."
-        override fun chartDescription(place: String, startHour: Int, endHour: Int, tomorrow: Boolean, points: List<String>) =
-            "Températures ${if (tomorrow) "de demain " else ""}à $place de $startHour h à $endHour h : ${points.joinToString(", ")}."
+        override val nowLabel = "Maint."
+        override val today = "Auj."
         override fun chartPoint(hour: Int, temp: String, rainPercent: Int?) =
-            "$hour h $temp" + (rainPercent?.let { ", pluie $it pour cent" } ?: "")
+            "$hour h $temp" + (rainPercent?.let { ", ${rainChance(it)}" } ?: "")
+        override fun rainChance(percent: Int) = "pluie $percent pour cent"
+        override fun tempRange(min: String, max: String) = "de $min à $max"
+        override val feelsLabel = "Ressenti"
+        override val windLabel = "Vent"
+        override val humidityLabel = "Humidité"
+        override val uvLabel = "Indice UV"
+        override val visibilityLabel = "Visibilité"
+        override val sunriseLabel = "Lever"
+        override val sunsetLabel = "Coucher"
+        override fun kmh(value: Int) = "$value km/h"
+        override fun km(value: String) = "$value km"
         override val clothingTitle = "Quoi porter"
         override val farewell = "À plus tard"
         override val loadingBriefing = "Chargement de ton briefing"
@@ -176,22 +185,23 @@ interface ComponentStrings {
     }
 
     private object Es : ComponentStrings {
-        override fun outsideAt(place: String) = "Fuera · $place"
         override fun outsideDescription(place: String, temp: String, feels: String, condition: String) =
             "Fuera en $place: $temp, sensación $feels, $condition"
-        override fun wind(kmh: Int) = "Viento $kmh km/h"
-        override fun gusts(kmh: Int) = "rachas $kmh"
-        override fun visibility(km: String) = "Visibilidad $km km"
-        override fun sunrise(clock: String) = "Amanecer $clock"
-        override fun sunset(clock: String) = "Atardecer $clock"
-        override fun dayCurveTitle(place: String, startHour: Int, endHour: Int, tomorrow: Boolean) =
-            (if (tomorrow) "Mañana · " else "") + "$place · $startHour–$endHour h"
-        override val noHourlyValues = "Ahora mismo no hay valores por horas para esta franja."
-        override val now = "ahora"
-        override fun chartDescription(place: String, startHour: Int, endHour: Int, tomorrow: Boolean, points: List<String>) =
-            "Temperaturas ${if (tomorrow) "de mañana " else ""}en $place de $startHour a $endHour h: ${points.joinToString(", ")}."
+        override val nowLabel = "Ahora"
+        override val today = "Hoy"
         override fun chartPoint(hour: Int, temp: String, rainPercent: Int?) =
-            "$hour h $temp" + (rainPercent?.let { ", lluvia $it por ciento" } ?: "")
+            "$hour h $temp" + (rainPercent?.let { ", ${rainChance(it)}" } ?: "")
+        override fun rainChance(percent: Int) = "lluvia $percent por ciento"
+        override fun tempRange(min: String, max: String) = "de $min a $max"
+        override val feelsLabel = "Sensación"
+        override val windLabel = "Viento"
+        override val humidityLabel = "Humedad"
+        override val uvLabel = "Índice UV"
+        override val visibilityLabel = "Visibilidad"
+        override val sunriseLabel = "Amanecer"
+        override val sunsetLabel = "Atardecer"
+        override fun kmh(value: Int) = "$value km/h"
+        override fun km(value: String) = "$value km"
         override val clothingTitle = "Qué ponerse"
         override val farewell = "Hasta luego"
         override val loadingBriefing = "Cargando tu briefing"
@@ -211,22 +221,23 @@ interface ComponentStrings {
     }
 
     private object It : ComponentStrings {
-        override fun outsideAt(place: String) = "Fuori · $place"
         override fun outsideDescription(place: String, temp: String, feels: String, condition: String) =
             "Fuori a $place: $temp, percepita $feels, $condition"
-        override fun wind(kmh: Int) = "Vento $kmh km/h"
-        override fun gusts(kmh: Int) = "raffiche $kmh"
-        override fun visibility(km: String) = "Visibilità $km km"
-        override fun sunrise(clock: String) = "Alba $clock"
-        override fun sunset(clock: String) = "Tramonto $clock"
-        override fun dayCurveTitle(place: String, startHour: Int, endHour: Int, tomorrow: Boolean) =
-            (if (tomorrow) "Domani · " else "") + "$place · $startHour–$endHour"
-        override val noHourlyValues = "Al momento non ci sono valori orari per questa fascia."
-        override val now = "ora"
-        override fun chartDescription(place: String, startHour: Int, endHour: Int, tomorrow: Boolean, points: List<String>) =
-            "Temperature ${if (tomorrow) "di domani " else ""}a $place dalle $startHour alle $endHour: ${points.joinToString(", ")}."
+        override val nowLabel = "Ora"
+        override val today = "Oggi"
         override fun chartPoint(hour: Int, temp: String, rainPercent: Int?) =
-            "ore $hour $temp" + (rainPercent?.let { ", pioggia $it per cento" } ?: "")
+            "ore $hour $temp" + (rainPercent?.let { ", ${rainChance(it)}" } ?: "")
+        override fun rainChance(percent: Int) = "pioggia $percent per cento"
+        override fun tempRange(min: String, max: String) = "da $min a $max"
+        override val feelsLabel = "Percepita"
+        override val windLabel = "Vento"
+        override val humidityLabel = "Umidità"
+        override val uvLabel = "Indice UV"
+        override val visibilityLabel = "Visibilità"
+        override val sunriseLabel = "Alba"
+        override val sunsetLabel = "Tramonto"
+        override fun kmh(value: Int) = "$value km/h"
+        override fun km(value: String) = "$value km"
         override val clothingTitle = "Cosa mettere"
         override val farewell = "A più tardi"
         override val loadingBriefing = "Caricamento del tuo briefing"

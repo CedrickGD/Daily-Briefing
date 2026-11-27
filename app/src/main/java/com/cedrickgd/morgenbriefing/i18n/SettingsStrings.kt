@@ -334,7 +334,7 @@ interface SettingsStrings {
         }
         override fun weatherCardText(card: WeatherCard) = when (card) {
             WeatherCard.WARNINGS -> "Glätte, Sturm, Hitze – wenn etwas ansteht"
-            WeatherCard.CURVE -> "Temperatur und Regen über den Tag, Stunde für Stunde zum Ziehen"
+            WeatherCard.CURVE -> "Die nächsten Stunden zum Wischen und die kommenden Tage"
             WeatherCard.CLOTHING -> "Der Kleidungstipp: auf „Heute“, in der Wetterzeile und in der Morgen-Benachrichtigung"
         }
 
@@ -546,7 +546,7 @@ interface SettingsStrings {
         }
         override fun weatherCardText(card: WeatherCard) = when (card) {
             WeatherCard.WARNINGS -> "Ice, storms, heat – when something's coming"
-            WeatherCard.CURVE -> "Temperature and rain through the day, hour by hour as you drag"
+            WeatherCard.CURVE -> "The next hours to swipe through, and the days ahead"
             WeatherCard.CLOTHING -> "The clothing tip: on “Today”, in the weather line and in the morning notification"
         }
 
@@ -762,7 +762,7 @@ interface SettingsStrings {
         }
         override fun weatherCardText(card: WeatherCard) = when (card) {
             WeatherCard.WARNINGS -> "Verglas, tempête, canicule – quand quelque chose arrive"
-            WeatherCard.CURVE -> "Température et pluie au fil de la journée, heure par heure en glissant"
+            WeatherCard.CURVE -> "Les prochaines heures à faire défiler et les jours à venir"
             WeatherCard.CLOTHING -> "Le conseil vestimentaire : sur « Aujourd'hui », dans la ligne météo et dans la notification du matin"
         }
 
@@ -978,7 +978,7 @@ interface SettingsStrings {
         }
         override fun weatherCardText(card: WeatherCard) = when (card) {
             WeatherCard.WARNINGS -> "Hielo, tormenta, calor – cuando algo se avecina"
-            WeatherCard.CURVE -> "Temperatura y lluvia a lo largo del día, hora a hora al deslizar"
+            WeatherCard.CURVE -> "Las próximas horas para deslizar y los días que vienen"
             WeatherCard.CLOTHING -> "El consejo de ropa: en «Hoy», en la línea del tiempo y en la notificación de la mañana"
         }
 
@@ -1194,7 +1194,7 @@ interface SettingsStrings {
         }
         override fun weatherCardText(card: WeatherCard) = when (card) {
             WeatherCard.WARNINGS -> "Ghiaccio, tempesta, caldo – quando qualcosa è in arrivo"
-            WeatherCard.CURVE -> "Temperatura e pioggia nel corso della giornata, ora per ora trascinando"
+            WeatherCard.CURVE -> "Le prossime ore da scorrere e i giorni in arrivo"
             WeatherCard.CLOTHING -> "Il consiglio su cosa indossare: su «Oggi», nella riga del meteo e nella notifica del mattino"
         }
 

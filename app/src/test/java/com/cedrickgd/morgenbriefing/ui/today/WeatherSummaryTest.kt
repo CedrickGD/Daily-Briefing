@@ -63,4 +63,14 @@ class WeatherSummaryTest {
         assertEquals(2, feedBarIndex(warningsShown = false))
         assertEquals(3, feedBarIndex(warningsShown = true))
     }
+
+    @Test
+    fun `open, the card names today's high and low and the felt temperature`() {
+        val today = java.time.LocalDate.parse("2026-10-06")
+        assertEquals("↑ 21°  ↓ 13° · gefühlt 8°", weatherHeroLine(dryDay, today, AppLanguage.DE))
+        // No range for another day than the snapshot's: only what it feels like.
+        assertEquals("gefühlt 8°", weatherHeroLine(dryDay, today.plusDays(1), AppLanguage.DE))
+        val english = WeatherFixtures.foggyAutumn.toWeatherUi(AppLanguage.EN)
+        assertTrue(weatherHeroLine(english, today, AppLanguage.EN).endsWith("feels like 8°"))
+    }
 }

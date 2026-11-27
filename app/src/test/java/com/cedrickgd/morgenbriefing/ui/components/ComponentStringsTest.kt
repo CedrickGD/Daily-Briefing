@@ -3,6 +3,7 @@ package com.cedrickgd.morgenbriefing.ui.components
 import com.cedrickgd.morgenbriefing.i18n.AppLanguage
 import com.cedrickgd.morgenbriefing.i18n.ComponentStrings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -12,36 +13,20 @@ class ComponentStringsTest {
     private val en = ComponentStrings.of(AppLanguage.EN)
 
     @Test
-    fun `German overlines read as before once upper-cased`() {
-        val locale = AppLanguage.DE.locale
-        assertEquals("VOR DER TÜR · BAD DÜBEN", de.outsideAt("Bad Düben").uppercase(locale))
-        assertEquals("LEIPZIG · 10–18 UHR", de.dayCurveTitle("Leipzig", 10, 18, tomorrow = false).uppercase(locale))
-        assertEquals("MORGEN · LEIPZIG · 10–18 UHR", de.dayCurveTitle("Leipzig", 10, 18, tomorrow = true).uppercase(locale))
-        assertEquals("ANZIEHEN", de.clothingTitle.uppercase(locale))
+    fun `hours and ranges for screen readers`() {
+        assertEquals("10 Uhr 13°", de.chartPoint(10, "13°", null))
+        assertEquals("11 Uhr 15°, Regen 60 Prozent", de.chartPoint(11, "15°", 60))
+        assertEquals("3 pm 15°, rain 60 percent", en.chartPoint(15, "15°", 60))
+        assertEquals("-2° bis 3°", de.tempRange("-2°", "3°"))
+        assertEquals("de -2° à 3°", ComponentStrings.of(AppLanguage.FR).tempRange("-2°", "3°"))
     }
 
     @Test
-    fun `chart descriptions for screen readers`() {
-        val dePoints = listOf(de.chartPoint(10, "13°", null), de.chartPoint(11, "15°", 60))
-        assertEquals(
-            "Temperaturverlauf in Leipzig von 10 bis 18 Uhr: 10 Uhr 13°, 11 Uhr 15°, Regen 60 Prozent.",
-            de.chartDescription("Leipzig", 10, 18, tomorrow = false, points = dePoints),
-        )
-        val enPoints = listOf(en.chartPoint(10, "13°", null), en.chartPoint(15, "15°", 60))
-        assertEquals(
-            "Temperatures tomorrow in Leipzig from 10 am to 6 pm: 10 am 13°, 3 pm 15°, rain 60 percent.",
-            en.chartDescription("Leipzig", 10, 18, tomorrow = true, points = enPoints),
-        )
-        assertEquals("TOMORROW · LEIPZIG · 10 AM–6 PM", en.dayCurveTitle("Leipzig", 10, 18, tomorrow = true).uppercase())
-    }
-
-    @Test
-    fun `hero chips`() {
+    fun `the weather card's description and units`() {
         assertEquals("Outside in Bad Düben: 9°, feels like 8°, fog", en.outsideDescription("Bad Düben", "9°", "8°", "fog"))
         assertEquals("Vor der Tür in Bad Düben: 9°, gefühlt 8°, Nebel", de.outsideDescription("Bad Düben", "9°", "8°", "Nebel"))
-        assertEquals("Sonnenaufgang 07:18", de.sunrise("07:18"))
-        assertEquals("Sunset 16:40", en.sunset("16:40"))
-        assertEquals("Visibilità 1,5 km", ComponentStrings.of(AppLanguage.IT).visibility("1,5"))
+        assertEquals("13 km/h", de.kmh(13))
+        assertEquals("1,5 km", ComponentStrings.of(AppLanguage.IT).km("1,5"))
     }
 
     @Test
@@ -49,15 +34,30 @@ class ComponentStringsTest {
         for (lang in AppLanguage.entries) {
             val s = ComponentStrings.of(lang)
             val texts = listOf(
-                s.noHourlyValues, s.now, s.clothingTitle, s.farewell, s.loadingBriefing,
+                s.nowLabel, s.today, s.feelsLabel, s.windLabel, s.humidityLabel, s.uvLabel, s.visibilityLabel,
+                s.sunriseLabel, s.sunsetLabel, s.rainChance(40), s.tempRange("1°", "2°"),
+                s.clothingTitle, s.farewell, s.loadingBriefing,
                 s.details, s.showDetails, s.hideDetails, s.expanded, s.collapsed, s.errorDetailsClip, s.detailsCopied,
                 s.copy, s.linkCannotOpen, s.shareChooser, s.shareUnavailable, s.noBrowser,
             )
             texts.forEach { assertTrue("$lang: \"$it\"", it.isNotBlank() && it == it.trim()) }
+            // No em dash in any text of the card.
+            texts.forEach { assertFalse("$lang: \"$it\"", it.contains('—')) }
         }
         // German keeps today's wording.
         assertEquals("Dein Briefing wird geladen", de.loadingBriefing)
         assertEquals("Bis später", de.farewell)
         assertEquals("Meldung teilen", de.shareChooser)
+        assertEquals("Anziehen", de.clothingTitle)
+    }
+
+    @Test
+    fun `the tile labels of another language carry no German`() {
+        for (lang in AppLanguage.entries - AppLanguage.DE) {
+            val s = ComponentStrings.of(lang)
+            listOf(s.sunriseLabel, s.sunsetLabel, s.humidityLabel, s.feelsLabel, s.today, s.nowLabel).forEach {
+                assertFalse("$lang: $it", it in setOf("Aufgang", "Untergang", "Luftfeuchte", "Gefühlt", "Heute", "Jetzt"))
+            }
+        }
     }
 }

@@ -172,7 +172,7 @@ class OpenMeteoClientTest {
         val path = requests.first().path!!
         assertTrue(path, path.startsWith("/v1/forecast?"))
         assertTrue(path, path.contains("timezone=Europe%2FBerlin"))
-        assertTrue(path, path.contains("forecast_days=2"))
+        assertTrue(path, path.contains("forecast_days=7"))
         assertTrue(path, path.contains("wind_speed_unit=kmh"))
         assertTrue(
             path,
@@ -181,7 +181,34 @@ class OpenMeteoClientTest {
                     "wind_speed_10m,wind_gusts_10m,relative_humidity_2m,visibility",
             ),
         )
-        assertTrue(path, path.contains("daily=sunrise,sunset,uv_index_max,temperature_2m_max,temperature_2m_min"))
+        assertTrue(
+            path,
+            path.contains(
+                "daily=sunrise,sunset,uv_index_max,temperature_2m_max,temperature_2m_min," +
+                    "weather_code,precipitation_probability_max",
+            ),
+        )
+    }
+
+    @Test
+    fun `both places carry the hours from now on and the days ahead`() = runTest {
+        serveForecast()
+        val s = snapshotAt(berlin("2026-10-06T07:20:00"))
+
+        // 26 hours from the running one, across midnight, in API order.
+        assertEquals(26, s.home.hourly.size)
+        assertEquals("2026-10-06T07:00", s.home.hourly.first().time)
+        assertEquals("2026-10-07T08:00", s.home.hourly.last().time)
+        assertEquals(s.home.hourly.map { it.time }, s.day.hourly.map { it.time })
+
+        assertEquals(listOf("2026-10-06", "2026-10-07"), s.home.days.map { it.date })
+        val today = s.home.days.first()
+        assertEquals(45, today.code)
+        assertEquals(6.0, today.minTemp, 0.0)
+        assertEquals(18.3, today.maxTemp, 0.0)
+        assertEquals(40, today.maxPop)
+        assertEquals(3.45, today.uvMax, 0.0)
+        assertEquals(85, s.day.days.last().maxPop)
     }
 
     @Test

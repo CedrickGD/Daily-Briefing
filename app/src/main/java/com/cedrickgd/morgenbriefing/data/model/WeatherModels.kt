@@ -28,6 +28,10 @@ data class HomeWeather(
     val sunset: String,
     /** Tomorrow's sunrise, `HH:mm` local; empty in snapshots stored before v1.2. */
     val sunriseTomorrow: String = "",
+    /** The hours from the current one on, well past midnight; empty in snapshots stored before v3.7. */
+    val hourly: List<HourPoint> = emptyList(),
+    /** Today and the days after it; empty in snapshots stored before v3.7. */
+    val days: List<DayOutlook> = emptyList(),
 )
 
 /** The day-time window at the day place (default Leipzig, 10–18 Uhr). */
@@ -50,6 +54,23 @@ data class DayWeather(
     val maxGustKmh: Double,
     val uvMax: Double,
     val sunset: String,
+    /** As [HomeWeather.hourly], at the day place. */
+    val hourly: List<HourPoint> = emptyList(),
+    /** As [HomeWeather.days], at the day place. */
+    val days: List<DayOutlook> = emptyList(),
+)
+
+/** One calendar day of the forecast: its weather code, range and highest rain probability. */
+@Serializable
+data class DayOutlook(
+    /** `YYYY-MM-DD`. */
+    val date: String,
+    val code: Int,
+    val minTemp: Double,
+    val maxTemp: Double,
+    /** Highest precipitation probability of the day, 0–100. */
+    val maxPop: Int = 0,
+    val uvMax: Double = 0.0,
 )
 
 @Serializable

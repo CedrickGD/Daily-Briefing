@@ -129,6 +129,8 @@ object OpenMeteoFixture {
                 put("uv_index_max", numbers(listOf(3.45, 1.2)))
                 put("temperature_2m_max", numbers(listOf(18.3, 14.9)))
                 put("temperature_2m_min", numbers(listOf(6.0, 7.9)))
+                put("weather_code", numbers(listOf(45.0, 63.0)))
+                put("precipitation_probability_max", numbers(listOf(40.0, 85.0)))
             }
         }.toString()
     }

@@ -2,6 +2,7 @@ package com.cedrickgd.morgenbriefing.data.remote
 
 import com.cedrickgd.morgenbriefing.data.BERLIN
 import com.cedrickgd.morgenbriefing.data.model.CurrentConditions
+import com.cedrickgd.morgenbriefing.data.model.DayOutlook
 import com.cedrickgd.morgenbriefing.data.model.DayWeather
 import com.cedrickgd.morgenbriefing.data.model.HomeWeather
 import com.cedrickgd.morgenbriefing.data.model.HourPoint
@@ -36,7 +37,7 @@ import kotlin.math.roundToInt
 
 /**
  * Open-Meteo (no API key, CC BY 4.0). One forecast call per place with
- * `timezone=Europe/Berlin&forecast_days=2`, plus the geocoding API for the place picker (in the
+ * `timezone=Europe/Berlin&forecast_days=7`, plus the geocoding API for the place picker (in the
  * interface language). Answers are decoded and turned into a snapshot on [compute], never on
  * the caller's (main) thread.
  */
@@ -51,7 +52,8 @@ class OpenMeteoClient(
     private val parser = Json(from = json) { ignoreUnknownKeys = true }
 
     /**
-     * Builds the snapshot: home = current + next 4 hours; day = [dayStart]..[dayEnd] at [day].
+     * Builds the snapshot: home = current + next 4 hours; day = [dayStart]..[dayEnd] at [day]. Both
+     * places also carry the hours from now on and the days of the week ahead.
      * If `now` is already past [dayEnd], the day window is tomorrow's (`isTomorrow = true`).
      * Throws IOException on network/HTTP errors.
      */
@@ -161,7 +163,7 @@ class OpenMeteoClient(
             .addEncodedQueryParameter("hourly", HOURLY_FIELDS)
             .addEncodedQueryParameter("daily", DAILY_FIELDS)
             .addEncodedQueryParameter("timezone", "Europe%2FBerlin")
-            .addQueryParameter("forecast_days", "2")
+            .addQueryParameter("forecast_days", FORECAST_DAYS.toString())
             .addQueryParameter("wind_speed_unit", "kmh")
             .build()
         val dto = get(url, ForecastDto.serializer(), what = "Wetter für ${place.name}")
@@ -206,6 +208,8 @@ class OpenMeteoClient(
             sunrise = daily?.sunrise.orEmpty(),
             sunset = daily?.sunset.orEmpty(),
             sunriseTomorrow = f.daily[today.plusDays(1)]?.sunrise.orEmpty(),
+            hourly = if (firstIndex < 0) emptyList() else f.hours.drop(firstIndex).take(HOURS_AHEAD),
+            days = f.outlook(today),
         )
     }
 
@@ -253,6 +257,8 @@ class OpenMeteoClient(
             maxGustKmh = hours.maxOfOrNull { it.gustKmh } ?: 0.0,
             uvMax = daily?.uvMax ?: 0.0,
             sunset = daily?.sunset.orEmpty(),
+            hourly = f.hoursFrom(now),
+            days = f.outlook(now.toLocalDate()),
         )
     }
 
@@ -266,6 +272,27 @@ class OpenMeteoClient(
         /** First point per local `YYYY-MM-DDTHH:00` key. */
         val hourByTime: Map<String, HourPoint> = buildMap { hours.forEach { putIfAbsent(it.time, it) } }
 
+        /** Consecutive hours in API order (DST-safe), starting at the hour of [now]. */
+        fun hoursFrom(now: LocalDateTime): List<HourPoint> {
+            val first = hours.indexOfFirst { it.time >= now.truncatedTo(ChronoUnit.HOURS).format(HOUR_KEY) }
+            return if (first < 0) emptyList() else hours.drop(first).take(HOURS_AHEAD)
+        }
+
+        /** [today] and the days after it that have a temperature range. */
+        fun outlook(today: LocalDate): List<DayOutlook> = daily.entries
+            .filter { !it.key.isBefore(today) }
+            .sortedBy { it.key }
+            .mapNotNull { (date, d) ->
+                DayOutlook(
+                    date = date.toString(),
+                    code = d.code ?: FALLBACK_CODE,
+                    minTemp = d.tempMin ?: return@mapNotNull null,
+                    maxTemp = d.tempMax ?: return@mapNotNull null,
+                    maxPop = d.popMax ?: 0,
+                    uvMax = d.uvMax ?: 0.0,
+                )
+            }
+
         companion object {
             fun from(dto: ForecastDto): Forecast =
                 Forecast(dto.current, dto.hourly?.points().orEmpty(), dto.daily?.entries().orEmpty())
@@ -278,6 +305,8 @@ class OpenMeteoClient(
         val uvMax: Double?,
         val tempMax: Double?,
         val tempMin: Double?,
+        val code: Int?,
+        val popMax: Int?,
     )
 
     // ---------------------------------------------------------------------------------------
@@ -348,6 +377,8 @@ class OpenMeteoClient(
         @SerialName("uv_index_max") val uvMax: List<Double?> = emptyList(),
         @SerialName("temperature_2m_max") val tempMax: List<Double?> = emptyList(),
         @SerialName("temperature_2m_min") val tempMin: List<Double?> = emptyList(),
+        @SerialName("weather_code") val weatherCode: List<Double?> = emptyList(),
+        @SerialName("precipitation_probability_max") val popMax: List<Double?> = emptyList(),
     ) {
         fun entries(): Map<LocalDate, DailyEntry> = buildMap {
             time.forEachIndexed { i, raw ->
@@ -360,6 +391,8 @@ class OpenMeteoClient(
                         uvMax = uvMax.getOrNull(i),
                         tempMax = tempMax.getOrNull(i),
                         tempMin = tempMin.getOrNull(i),
+                        code = weatherCode.getOrNull(i)?.toInt(),
+                        popMax = popMax.getOrNull(i)?.roundToInt()?.coerceIn(0, 100),
                     ),
                 )
             }
@@ -383,6 +416,12 @@ class OpenMeteoClient(
     private companion object {
         const val NEXT_HOURS = 4
 
+        /** The week ahead for the list of days; the hourly strip needs the first two of them. */
+        const val FORECAST_DAYS = 7
+
+        /** Hours kept from the current one on: a day for the strip, and two spare for a snapshot that has aged. */
+        const val HOURS_AHEAD = 26
+
         /** "bedeckt": neutral when the API leaves the weather code empty. */
         const val FALLBACK_CODE = 3
 
@@ -393,7 +432,8 @@ class OpenMeteoClient(
             "wind_speed_10m,wind_gusts_10m,relative_humidity_2m,visibility"
         const val HOURLY_FIELDS = "temperature_2m,apparent_temperature,precipitation_probability,precipitation," +
             "weather_code,is_day,wind_speed_10m,wind_gusts_10m,visibility"
-        const val DAILY_FIELDS = "sunrise,sunset,uv_index_max,temperature_2m_max,temperature_2m_min"
+        const val DAILY_FIELDS = "sunrise,sunset,uv_index_max,temperature_2m_max,temperature_2m_min," +
+            "weather_code,precipitation_probability_max"
 
         val HOUR_KEY: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH':00'", Locale.ROOT)
         val MINUTE_KEY: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm", Locale.ROOT)
