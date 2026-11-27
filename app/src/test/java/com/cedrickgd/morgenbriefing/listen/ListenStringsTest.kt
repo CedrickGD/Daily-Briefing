@@ -52,11 +52,8 @@ class ListenStringsTest {
         assertTrue(ListenStrings.of(AppLanguage.EN).noVoiceFor("de").startsWith("This phone has no German voice installed."))
         assertEquals("Stimme für Englisch", ListenStrings.of(AppLanguage.DE).voicesOverline("en"))
         assertEquals("Eine weitere Stimme kannst du noch herunterladen.", ListenStrings.of(AppLanguage.DE).notInstalledVoices(1))
-        assertEquals(
-            "Eine weibliche Stimme · gerade Stimme 2",
-            ListenStrings.of(AppLanguage.DE).voiceAutoText(VoiceSource.PREFERENCE, VoiceGender.FEMALE, 2),
-        )
-        assertEquals("The best offline voice", ListenStrings.of(AppLanguage.EN).voiceAutoText(VoiceSource.BEST_OFFLINE, null, null))
+        assertEquals("Liest gerade mit Tanja", ListenStrings.of(AppLanguage.DE).autoReadsWith("Tanja"))
+        assertEquals("Reading with Thorsten right now", ListenStrings.of(AppLanguage.EN).autoReadsWith("Thorsten"))
     }
 
     @Test
@@ -74,7 +71,7 @@ class ListenStringsTest {
             val texts = listOf(
                 strings.neuralVoiceTitle("Kerstin", VoiceGender.FEMALE),
                 strings.neuralVoiceDetails("Thorsten-Voice", "CC0"),
-                strings.neuralDownload(21),
+                strings.downloadSize(21, metered = false),
                 strings.neuralProgress(8, 21),
                 strings.neuralCancel("Thorsten"),
                 strings.neuralDelete("Thorsten"),
@@ -89,12 +86,42 @@ class ListenStringsTest {
         val de = ListenStrings.of(AppLanguage.DE)
         assertEquals("Thorsten · männlich", de.neuralVoiceTitle("Thorsten", VoiceGender.MALE))
         assertEquals("Aufnahmen: LJ Speech · gemeinfrei", de.neuralVoiceDetails("LJ Speech", NeuralVoice.PUBLIC_DOMAIN))
-        assertEquals("Laden · 21 MB", de.neuralDownload(21))
+        assertEquals("21 MB über mobile Daten", de.downloadSize(21, metered = true))
+        assertEquals("Thorsten laden, 35 MB", de.downloadVoice("Thorsten", 35))
         assertEquals("Recordings: LibriVox · public domain", ListenStrings.of(AppLanguage.EN).neuralVoiceDetails("LibriVox", NeuralVoice.PUBLIC_DOMAIN))
         val formal = Regex("""\b(vous|votre|vos)\b""", RegexOption.IGNORE_CASE)
         val french = ListenStrings.of(AppLanguage.FR)
-        listOf(french.neuralHint, french.neuralMetered, french.neuralFailed, french.neuralSource, french.googleInstallHint, french.googleUseHint)
-            .forEach { assertFalse("formal French: $it", formal.containsMatchIn(it)) }
+        (pickerTexts(french) + french.downloadSize(21, metered = true)).forEach { assertFalse("formal French: $it", formal.containsMatchIn(it)) }
+    }
+
+    /** Every text of the one "Vorlesen" card that this version added. */
+    private fun pickerTexts(strings: ListenStrings): List<String> =
+        VoiceKind.entries.map(strings::kindName) + NeuralFailure.entries.map(strings::downloadFailed) + listOf(
+            strings.showVoices, strings.hideVoices, strings.autoReadsWith("Tanja"), strings.phoneVoices(3), strings.bundledVoice,
+            strings.downloadVoice("Thorsten", 35), strings.voiceDoesNotLoad, strings.previewNeedsInternet,
+            strings.offlineOnlyTitle, strings.offlineOnlyOff, strings.offlineOnlyOn, strings.statusOfflineVoice,
+            strings.sourcesTitle, strings.showSources, strings.hideSources, strings.sourcesOnline, strings.sourcesDevice, strings.sourcesPhone,
+            strings.languageAutoHint, strings.languageFixedHint("en"),
+        )
+
+    @Test
+    fun `the one card's texts exist in every language, without dashes, and are honest about online voices`() {
+        AppLanguage.entries.forEach { lang ->
+            val strings = ListenStrings.of(lang)
+            pickerTexts(strings).forEach { text ->
+                assertTrue("blank text in $lang", text.isNotBlank())
+                assertFalse("dash in $lang: $text", text.contains('\u2014') || text.contains('\u2013'))
+            }
+            // Who gets the text, and that the interface may stop working.
+            assertTrue(strings.offlineOnlyOff.contains("Microsoft"))
+            assertTrue(strings.sourcesOnline.contains("Microsoft Edge"))
+            assertTrue(strings.sourcesDevice.contains("GPL-3.0"))
+            // A failed download says why, each reason in its own words.
+            assertEquals(NeuralFailure.entries.size, NeuralFailure.entries.map(strings::downloadFailed).distinct().size)
+        }
+        assertEquals(5, AppLanguage.entries.map { ListenStrings.of(it).offlineOnlyTitle }.distinct().size)
+        assertEquals("Auf dem Gerät", ListenStrings.of(AppLanguage.DE).kindName(VoiceKind.DEVICE))
+        assertEquals("Stimmen des Handys (8)", ListenStrings.of(AppLanguage.DE).phoneVoices(8))
     }
 
     @Test

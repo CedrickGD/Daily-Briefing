@@ -1,61 +1,111 @@
 package com.cedrickgd.morgenbriefing.listen
 
+import android.content.Context
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.media.PlaybackParams
 import android.os.Build
 import android.os.Process
 import android.util.Log
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
-/** Text → audio with one natural voice. Used from one thread at a time ([NeuralSpeaker]'s generator). */
+/** Text → audio with one voice (on the phone or online). Used from one thread at a time ([NeuralSpeaker]'s generator). */
 internal interface NeuralSynth {
     val sampleRate: Int
 
-    /** Generates [text] at [speed] (1 = the voice's own pace), handing samples to [onSamples]; false from it stops early. */
-    fun generate(text: String, speed: Float, onSamples: (FloatArray) -> Boolean)
+    /** True when [generate] speaks at the asked pitch itself; else the speaker shifts the playback. */
+    val appliesPitch: Boolean get() = false
+
+    /** How [text] is cut into calls of [generate]: (start, end) in order, covering it without gaps. */
+    fun ranges(text: String): List<Pair<Int, Int>> = NeuralSentences.ranges(text)
+
+    /**
+     * Generates [text] at [speed] (1 = the voice's own pace) and [pitch], handing samples to
+     * [onSamples] as they come; false from it stops early. An [IOException] means the voice is
+     * not available right now (no network): the reading goes on with another voice. Any other
+     * exception skips this piece of text.
+     */
+    fun generate(text: String, speed: Float, pitch: Float, onSamples: (FloatArray) -> Boolean)
 
     fun release()
 }
 
-/** Opens natural voices; one per process ([NeuralRuntime.engine]). */
+/** A voice the speaker can open: [key] tells two voices apart, [open] loads it (on the generator thread). */
+internal class SpeechSource(val key: String, val open: () -> NeuralSynth)
+
+/** Opens voices stored on the phone; one per process ([NeuralRuntime.engine]). */
 internal interface NeuralEngine {
     /** Loads [voice] from [files]; throws when the model cannot be read. */
     fun open(voice: NeuralVoice, files: NeuralVoiceFiles): NeuralSynth
 }
 
 /**
- * Whether natural voices can play on this build and phone. The engine (the speech library) is
- * loaded at most once, off the main thread; when it is missing or fails to load, the settings
- * hide "Natürliche Stimmen" and reading stays with the phone's text-to-speech.
+ * The speech library behind the voices stored on the phone. [supported] only looks whether the
+ * library was installed for this phone's processor and loads nothing, so the settings can list
+ * the voices for free; [engine] loads it, on the first reading or sample with such a voice.
  */
 internal object NeuralRuntime {
-    val engine: NeuralEngine? by lazy {
-        try {
-            createNeuralEngine()
-        } catch (e: Throwable) {
-            Log.w("NeuralRuntime", "Natural voices unavailable", e)
-            null
+    private const val LIBRARY = "libsherpa-onnx-jni.so"
+
+    @Volatile private var loaded: NeuralEngine? = null
+    @Volatile private var failed = false
+    @Volatile private var present: Boolean? = null
+
+    /** The library is there for the processor the app runs on (looked up once). No library is loaded. */
+    fun supported(context: Context): Boolean {
+        if (failed) return false
+        present?.let { return it }
+        val dir = context.applicationInfo.nativeLibraryDir
+        val found = try {
+            dir != null && File(dir, LIBRARY).isFile && abiOf(File(dir).name) == Build.SUPPORTED_ABIS.firstOrNull()
+        } catch (e: SecurityException) {
+            false
+        }
+        present = found
+        return found
+    }
+
+    /** The engine, loading the library on the first call (not on the main thread); null when it does not load. */
+    fun engine(context: Context): NeuralEngine? {
+        loaded?.let { return it }
+        if (!supported(context)) return null
+        return synchronized(this) {
+            loaded ?: try {
+                createNeuralEngine(context.applicationContext).also { loaded = it }
+            } catch (e: Throwable) {
+                Log.w("NeuralRuntime", "The speech library does not load", e)
+                failed = true
+                null
+            }
         }
     }
 
-    /** True when [engine] loads; call from a coroutine (the first call loads the library on IO). */
-    suspend fun probe(): Boolean = withContext(Dispatchers.IO) { engine != null }
+    /**
+     * The ABI of an install folder ("arm64" → "arm64-v8a"). An app whose libraries are translated
+     * (ARM libraries on an x86 emulator) has another folder than the processor: no natural voices
+     * there, the translated library crashes.
+     */
+    internal fun abiOf(folder: String): String = when (folder) {
+        "arm64" -> "arm64-v8a"
+        "arm" -> "armeabi-v7a"
+        else -> folder
+    }
 }
 
 /**
- * Reads parts of a [ListenScript] with a natural voice: one thread generates sentence by sentence
- * (so the first words come after one sentence, not after a whole paragraph), another plays them
- * through an [AudioTrack] while the next sentence is generated. Speed is the model's own pace,
- * pitch a playback parameter (Android 6+). Callbacks come on these threads, tagged with the token
- * of the [speak] call; [stop] silences at once.
+ * Reads parts of a [ListenScript] with a voice that produces audio itself (stored on the phone or
+ * online): one thread generates sentence by sentence (so the first words come after one
+ * sentence, not after a whole paragraph), another plays them through an [AudioTrack] while the
+ * next sentences are generated, up to [AHEAD_SECONDS] ahead. Callbacks come on these threads,
+ * tagged with the token of the [speak] call; [stop] silences at once.
  */
-internal class NeuralSpeaker(private val engine: NeuralEngine, private val listener: Listener) {
+internal class NeuralSpeaker(private val listener: Listener) {
     interface Listener {
         /** Part [index] starts to sound. */
         fun onPartStart(token: Int, index: Int)
@@ -66,8 +116,12 @@ internal class NeuralSpeaker(private val engine: NeuralEngine, private val liste
         /** Part [index] (and its pause) has been played; for the last part, once it is really heard. */
         fun onPartDone(token: Int, index: Int)
 
-        /** The voice could not be loaded or the audio output failed at part [index]; nothing more comes for [token]. */
-        fun onFailed(token: Int, index: Int)
+        /**
+         * The voice could not be loaded, is not reachable, or the audio output failed: what came
+         * before character [start] of part [index] was heard, nothing more comes for [token].
+         * [unavailable] = the voice itself is fine but cannot be reached right now (no network).
+         */
+        fun onFailed(token: Int, index: Int, start: Int, unavailable: Boolean)
     }
 
     private val generator: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
@@ -81,21 +135,21 @@ internal class NeuralSpeaker(private val engine: NeuralEngine, private val liste
 
     // Generator thread only.
     private var synth: NeuralSynth? = null
-    private var synthVoice: String? = null
+    private var synthKey: String? = null
 
     // Player thread only (and [stop], which only pauses and flushes it).
     @Volatile private var track: AudioTrack? = null
     private var trackRate = 0
 
     /**
-     * Speaks [parts] with [voice]; the first of them is part number [firstIndex] of the script
+     * Speaks [parts] with [source]; the first of them is part number [firstIndex] of the script
      * (the callbacks use script numbers). Replaces whatever was playing.
      */
-    fun speak(token: Int, voice: NeuralVoice, files: NeuralVoiceFiles, parts: List<SpeechPart>, firstIndex: Int, rate: Float, pitch: Float) {
+    fun speak(token: Int, source: SpeechSource, parts: List<SpeechPart>, firstIndex: Int, rate: Float, pitch: Float) {
         stop()
         val session = Session(token)
         current = session
-        generator.execute { generate(session, voice, files, parts, firstIndex, rate) }
+        generator.execute { generate(session, source, parts, firstIndex, rate, pitch) }
         player.execute { play(session, pitch) }
     }
 
@@ -115,13 +169,13 @@ internal class NeuralSpeaker(private val engine: NeuralEngine, private val liste
         }
     }
 
-    /** Frees the model and the audio output (after a while without reading); the next [speak] loads them again. */
+    /** Frees the voice and the audio output (after a while without reading); the next [speak] loads them again. */
     fun release() {
         stop()
         generator.execute {
             synth?.release()
             synth = null
-            synthVoice = null
+            synthKey = null
         }
         player.execute {
             track?.release()
@@ -130,47 +184,56 @@ internal class NeuralSpeaker(private val engine: NeuralEngine, private val liste
         }
     }
 
-    private fun generate(session: Session, voice: NeuralVoice, files: NeuralVoiceFiles, parts: List<SpeechPart>, firstIndex: Int, rate: Float) {
+    private fun generate(session: Session, source: SpeechSource, parts: List<SpeechPart>, firstIndex: Int, rate: Float, pitch: Float) {
         if (session.cancelled) return
         val active = try {
-            loadSynth(voice, files)
+            loadSynth(source)
         } catch (e: Throwable) {
-            Log.w(TAG, "Could not load ${voice.id}", e)
-            session.put(Item.Failed(firstIndex))
+            Log.w(TAG, "Could not load ${source.key}", e)
+            session.put(Item.Failed(firstIndex, 0, unavailable = e is IOException))
             return
         }
-        session.put(Item.Format(active.sampleRate))
+        session.limit = active.sampleRate.toLong() * AHEAD_SECONDS
+        session.put(Item.Format(active.sampleRate, pitchByTrack = !active.appliesPitch))
         parts.forEachIndexed { i, part ->
             val index = firstIndex + i
-            for ((start, end) in NeuralSentences.ranges(part.text)) {
+            for ((start, end) in active.ranges(part.text)) {
                 if (session.cancelled) return
                 val sentence = part.text.substring(start, end).trim()
                 if (sentence.isEmpty()) continue
-                val samples = ArrayList<FloatArray>()
+                var announced = false
                 try {
-                    active.generate(sentence, rate.coerceIn(0.5f, 2f)) { chunk ->
-                        samples += chunk
+                    active.generate(sentence, rate.coerceIn(0.5f, 2f), pitch.coerceIn(0.5f, 2f)) { chunk ->
+                        if (!announced) {
+                            announced = true
+                            session.put(Item.Start(index, start))
+                        }
+                        session.put(Item.Samples(chunk))
                         !session.cancelled
                     }
+                } catch (e: IOException) {
+                    if (session.cancelled) return
+                    Log.w(TAG, "${source.key} is not reachable: ${e.message}")
+                    session.put(Item.Failed(index, start, unavailable = true))
+                    return
                 } catch (e: Exception) {
-                    // One sentence the model cannot say: skip it, keep reading.
+                    // One sentence the voice cannot say: skip it, keep reading.
                     Log.w(TAG, "Sentence skipped", e)
                 }
-                if (samples.isNotEmpty()) session.put(Item.Sentence(index, start, join(samples)))
             }
             if (part.pauseAfterMs > 0) session.put(Item.Silence(part.pauseAfterMs))
             session.put(Item.PartEnd(index, last = i == parts.lastIndex))
         }
     }
 
-    private fun loadSynth(voice: NeuralVoice, files: NeuralVoiceFiles): NeuralSynth {
-        synth?.takeIf { synthVoice == voice.id }?.let { return it }
+    private fun loadSynth(source: SpeechSource): NeuralSynth {
+        synth?.takeIf { synthKey == source.key }?.let { return it }
         synth?.release()
         synth = null
-        synthVoice = null
-        return engine.open(voice, files).also {
+        synthKey = null
+        return source.open().also {
             synth = it
-            synthVoice = voice.id
+            synthKey = source.key
         }
     }
 
@@ -179,30 +242,37 @@ internal class NeuralSpeaker(private val engine: NeuralEngine, private val liste
         var written = 0L
         var started = -1
         while (!session.cancelled) {
-            val item = session.queue.poll(POLL_MS, TimeUnit.MILLISECONDS) ?: continue
+            val item = session.take() ?: continue
             when (item) {
                 is Item.Failed -> {
-                    if (!session.cancelled) listener.onFailed(session.token, item.index)
+                    // What was generated before the failure is heard first; then the output rests.
+                    output?.let {
+                        drain(session, it, written)
+                        if (!session.cancelled) it.pause()
+                    }
+                    if (!session.cancelled) listener.onFailed(session.token, item.index, item.start, item.unavailable)
                     return
                 }
                 is Item.Format -> {
                     output = try {
-                        prepareTrack(item.sampleRate, pitch)
+                        prepareTrack(item.sampleRate, if (item.pitchByTrack) pitch else 1f)
                     } catch (e: Exception) {
                         Log.w(TAG, "No audio output", e)
-                        if (!session.cancelled) listener.onFailed(session.token, -1)
+                        if (!session.cancelled) listener.onFailed(session.token, -1, 0, unavailable = false)
                         return
                     }
                     written = 0L
                 }
-                is Item.Sentence -> {
-                    val out = output ?: return
+                is Item.Start -> {
                     if (session.cancelled) return
                     if (item.index != started) {
                         started = item.index
                         listener.onPartStart(session.token, item.index)
                     }
                     listener.onPartRange(session.token, item.index, item.start)
+                }
+                is Item.Samples -> {
+                    val out = output ?: return
                     written += write(session, out, item.samples) ?: return
                 }
                 is Item.Silence -> {
@@ -271,7 +341,7 @@ internal class NeuralSpeaker(private val engine: NeuralEngine, private val liste
             val result = audio.write(samples, offset, count, AudioTrack.WRITE_BLOCKING)
             if (result < 0) {
                 Log.w(TAG, "AudioTrack.write failed: $result")
-                if (!session.cancelled) listener.onFailed(session.token, -1)
+                if (!session.cancelled) listener.onFailed(session.token, -1, 0, unavailable = false)
                 return null
             }
             offset += result
@@ -291,43 +361,53 @@ internal class NeuralSpeaker(private val engine: NeuralEngine, private val liste
 
     private class Session(val token: Int) {
         @Volatile var cancelled = false
-        val queue = LinkedBlockingQueue<Item>(QUEUE_SIZE)
+        val queue = LinkedBlockingQueue<Item>()
 
-        /** Hands [item] to the player, waiting while it is [QUEUE_SIZE] sentences ahead. */
+        /** Samples waiting in [queue]; the generator pauses above [limit]. */
+        private val buffered = AtomicLong()
+
+        @Volatile var limit = Long.MAX_VALUE
+
+        /** Hands [item] to the player, waiting while the player still has [limit] samples to play. */
         fun put(item: Item) {
-            while (!cancelled) {
-                if (queue.offer(item, POLL_MS, TimeUnit.MILLISECONDS)) return
-            }
+            while (!cancelled && buffered.get() > limit) Thread.sleep(POLL_MS / 2)
+            if (cancelled) return
+            if (item is Item.Samples) buffered.addAndGet(item.samples.size.toLong())
+            queue.put(item)
+        }
+
+        fun take(): Item? {
+            val item = queue.poll(POLL_MS, TimeUnit.MILLISECONDS) ?: return null
+            if (item is Item.Samples) buffered.addAndGet(-item.samples.size.toLong())
+            return item
         }
     }
 
     private sealed interface Item {
-        data class Format(val sampleRate: Int) : Item
-        class Sentence(val index: Int, val start: Int, val samples: FloatArray) : Item
+        data class Format(val sampleRate: Int, val pitchByTrack: Boolean) : Item
+
+        /** The text from [start] of part [index] begins with the next samples. */
+        data class Start(val index: Int, val start: Int) : Item
+
+        class Samples(val samples: FloatArray) : Item
+
         data class Silence(val ms: Int) : Item
+
         data class PartEnd(val index: Int, val last: Boolean) : Item
-        data class Failed(val index: Int) : Item
+
+        data class Failed(val index: Int, val start: Int, val unavailable: Boolean) : Item
     }
 
     private companion object {
         const val TAG = "NeuralSpeaker"
         const val BYTES_PER_SAMPLE = 4
-        const val QUEUE_SIZE = 4
+
+        /** How much audio is generated ahead of the playback. */
+        const val AHEAD_SECONDS = 20
         const val POLL_MS = 100L
         const val WRITE_PIECE = 2048
         const val DRAIN_LIMIT_MS = 5_000L
         const val DRAIN_POLL_MS = 20L
-
-        fun join(chunks: List<FloatArray>): FloatArray {
-            if (chunks.size == 1) return chunks[0]
-            val all = FloatArray(chunks.sumOf { it.size })
-            var at = 0
-            chunks.forEach { chunk ->
-                chunk.copyInto(all, at)
-                at += chunk.size
-            }
-            return all
-        }
     }
 }
 

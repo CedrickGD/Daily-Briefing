@@ -189,24 +189,4 @@ class VoiceCatalogTest {
         // The engine itself never gets the stored natural choice.
         assertEquals(VoiceSource.BEST_OFFLINE, VoiceChoice.resolve(german, "de", null, settings.voicePreference, "DE").source)
     }
-
-    @Test
-    fun `the hint to Google's engine shows only where it helps`() {
-        val samsung = TtsEngine("com.samsung.SMT", "Samsung")
-        val google = TtsEngine(GoogleVoices.PACKAGE, "Speech Services by Google")
-        val plain = listOf(voice("de-DE-SMTf00", country = "DE"))
-        fun state(engines: List<TtsEngine>, engine: String, voices: List<VoiceInfo> = plain) =
-            ListenVoices(engines = engines, engine = engine, voices = voices, loaded = true)
-        assertEquals(GoogleVoiceHint.USE, GoogleVoices.hint(state(listOf(samsung, google), samsung.name), "de"))
-        assertEquals(GoogleVoiceHint.INSTALL, GoogleVoices.hint(state(listOf(samsung), samsung.name), "de"))
-        // Google already reads: nothing to say.
-        assertNull(GoogleVoices.hint(state(listOf(samsung, google), google.name), "de"))
-        // Not loaded yet: wait.
-        assertNull(GoogleVoices.hint(ListenVoices(), "de"))
-        // The engine in use already has a very high quality offline voice for the language.
-        val excellent = listOf(voice("de-DE-SMTl03", country = "DE", quality = VoiceInfo.QUALITY_VERY_HIGH))
-        assertNull(GoogleVoices.hint(state(listOf(samsung), samsung.name, excellent), "de"))
-        // ... but not for English: then the hint is back.
-        assertEquals(GoogleVoiceHint.INSTALL, GoogleVoices.hint(state(listOf(samsung), samsung.name, excellent), "en"))
-    }
 }

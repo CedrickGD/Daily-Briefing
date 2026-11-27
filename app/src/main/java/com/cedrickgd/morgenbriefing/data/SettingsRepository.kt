@@ -214,6 +214,7 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
         rate = this[Keys.LISTEN_RATE]?.let(ListenSettings::snapRate) ?: defaults.rate,
         pitch = this[Keys.LISTEN_PITCH]?.let(ListenSettings::snapPitch) ?: defaults.pitch,
         language = ListenSettings.cleanLanguage(this[Keys.LISTEN_LANGUAGE]),
+        offlineOnly = this[Keys.LISTEN_OFFLINE_ONLY] ?: defaults.offlineOnly,
     )
 
     /** Language → voice name; unreadable JSON or malformed entries are dropped (automatic voice). */
@@ -296,6 +297,7 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
         this[Keys.LISTEN_PITCH] = ListenSettings.snapPitch(l.pitch)
         val language = ListenSettings.cleanLanguage(l.language)
         if (language == null) remove(Keys.LISTEN_LANGUAGE) else this[Keys.LISTEN_LANGUAGE] = language
+        this[Keys.LISTEN_OFFLINE_ONLY] = l.offlineOnly
     }
 
     private inline fun <reified E : Enum<E>> enumOrDefault(name: String?, default: E): E =
@@ -391,6 +393,7 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
 
         /** Fixed reading language (ISO 639-1); missing = each article in its own language. */
         val LISTEN_LANGUAGE = stringPreferencesKey("listen_language")
+        val LISTEN_OFFLINE_ONLY = booleanPreferencesKey("listen_offline_only")
 
         // The reader's "Darstellung" (after 3.4); missing = serif text at its normal size and spacing.
         val READER_TEXT_SCALE = floatPreferencesKey("reader_text_scale")

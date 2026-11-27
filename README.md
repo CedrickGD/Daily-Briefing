@@ -25,7 +25,7 @@ Android-App (Kotlin, Jetpack Compose, Material 3), ab **Android 7.0** (API 24). 
 | **Sprache & Region** | Drei Dinge, die du unabhängig voneinander wählst: die **App-Sprache** (wie das Handy, Deutsch, English, Français, Español, Italiano), die **Nachrichten-Region** (22 Länder, z. B. Deutschland, Österreich, Schweiz, USA, Großbritannien, Frankreich, Spanien, Italien …) und die **Nachrichten-Sprache** (11 Sprachen). Jede Region geht mit jeder Sprache: die USA auf Deutsch, Deutschland auf Englisch, eine deutsche App mit englischen Nachrichten oder umgekehrt. Wo Google News für ein Land keine Ausgabe in der gewählten Sprache hat, sucht die App die Meldungen über das Land in dieser Sprache – die Einstellungen sagen das dazu. **Lokale Nachrichten** gibt es für jeden Ort der Welt, in deiner Nachrichten-Sprache: in Deutschland wohnen und Washington, D.C. folgen bringt Meldungen über Washington auf Deutsch; gibt es über einen Ort zu wenig in deiner Sprache, kommen die Lokalnachrichten in der Sprache seines Landes dazu. Für Deutschland auf Deutsch kommt das Thema „Region“ zusätzlich von den Sendern deines Bundeslandes. |
 | **Artikel lesen** | Ein Tipp öffnet den Artikel **in der App**: Bild, Überschrift und der ganze Text – ohne Werbung, Cookie-Banner, Navigation und ohne doppelte Absätze (Lesemodus nach Mozillas Readability). Die App lädt sichtbare Artikel auf Wunsch vorab (Standard: nur im WLAN), damit sie sofort und offline aufgehen; ein kleines „Volltext“-Zeichen zeigt, dass ein Artikel komplett lesbar ist. Seiten mit Bezahlschranke, Cookie-Wand oder Bot-Sperre erkennt sie. Mit **„Nur vollständige Artikel“** (Standard an) prüft die App jeden Artikel, bevor sie ihn zeigt – in „Für dich“, „Neueste“, den Themenlisten, „Themen entdecken“ und den Schlagzeilen der Morgen-Benachrichtigung: nur was komplett in der App lesbar ist, erscheint; Bezahlschranken, bloße Anrisse, Video- und Startseiten bleiben weg. Dafür lädt sie die nächsten Artikel vorab, auch über mobile Daten; offline zeigt sie nur schon geprüfte. „Zuhören“ liest den ganzen Artikel vor. |
 | **Quellen** | Rund 100 geprüfte Feeds von Redaktionen (deutschsprachig: tagesschau, SPIEGEL, DLF, DW, heise, taz, Handelsblatt, Spektrum, Sportschau …; englisch: BBC, Guardian, NPR, CNBC, The Verge, Ars Technica, NASA …) plus Google News je Ausgabe für Unterthemen, Suche und Lokales. Jede Quelle ist einzeln abschaltbar; eigene Feeds und eigene Themen (Name, Icon, Farbe, Feeds oder Suchbegriff) kommen dazu. |
-| **Einstellungen** | Hell, Dunkel oder wie das System; Akzentfarben; **Effekte** (automatisch je nach Handy, voll oder sparsam – auch einfache Handys wie ein Galaxy A13 laufen flüssig); Meldungen pro Thema; Zeitraum; Bilder; Vorladen; **Vorlesen** (Sprachausgabe wie Samsung oder Google, Sprache automatisch oder fest, Stimme je Sprache mit Probehören, weiblich/männlich, wo die Stimme es verrät, Tempo 0,5×–2× – auch per Chip im Mini-Player – und Tonhöhe); Wetterblöcke; Orte fürs Wetter; Uhrzeit der Morgen-Benachrichtigung; Akku-Optimierung; Updates. |
+| **Einstellungen** | Hell, Dunkel oder wie das System; Akzentfarben; **Effekte** (automatisch je nach Handy, voll oder sparsam – auch einfache Handys wie ein Galaxy A13 laufen flüssig); Meldungen pro Thema; Zeitraum; Bilder; Vorladen; **Vorlesen** (eine Stimmwahl je Sprache mit Probehören: natürliche Online-Stimmen, Stimmen auf dem Gerät, von denen eine deutsche in der App steckt und weitere zum Laden bereitstehen, und die Sprachausgabe des Handys; „Nur offline vorlesen“; Tempo 0,5×–2×, auch per Chip im Mini-Player, und Tonhöhe; Sprache automatisch oder fest); Wetterblöcke; Orte fürs Wetter; Uhrzeit der Morgen-Benachrichtigung; Akku-Optimierung; Updates. |
 | **Morgen-Benachrichtigung** | Ein exakter Alarm (Standard 6:30) holt Wetter und Nachrichten und zeigt eine Benachrichtigung mit Wetter, Kleidungstipp und den Top-Schlagzeilen – in deiner App-Sprache. |
 | **Updates in der App** | Die App sieht selbst nach, ob es auf GitHub eine neuere Version gibt, lädt sie herunter, prüft die Signatur und startet die Installation. |
 
@@ -221,8 +221,16 @@ sie in den Einstellungen ab.
 - **Updates:** Die App fragt GitHub nach der neuesten Veröffentlichung dieses Repos.
 - **Suchvorschläge:** Bei jedem Start holt die App den öffentlichen RSS-Feed von Google Trends für
   das Land deiner Ausgabe. Google erfährt dabei nur dieses Land.
-- **Natürliche Stimmen:** Lädst du eine Stimme, kommt sie aus den GitHub-Releases von sherpa-onnx
-  (k2-fsa). Ohne Download wird nichts abgerufen.
+- **Vorlesen mit Online-Stimmen:** Solange eine Online-Stimme liest (Standard, wenn das Handy
+  Netz hat), schickt die App den Text, den sie vorliest, an **Microsoft**: an den Vorlesedienst
+  des Edge-Browsers („Laut vorlesen“), Satz für Satz, ohne Konto und ohne Kennung von dir.
+  Microsoft sieht dabei wie jeder Server deine IP-Adresse. Die Schnittstelle ist **inoffiziell**:
+  Microsoft kann sie jederzeit ändern oder schließen; dann liest eine Offline-Stimme weiter.
+  **„Nur offline vorlesen“** in Einstellungen › Vorlesen schaltet das ganz ab: dann verlässt kein
+  vorgelesener Text das Handy.
+- **Stimmen auf dem Gerät:** Die deutsche Stimme „Thorsten“ steckt in der App. Lädst du eine
+  weitere, kommt sie aus den GitHub-Releases von sherpa-onnx (k2-fsa). Ohne Download wird dafür
+  nichts abgerufen.
 - Es gibt keine Konten, keine Analyse-Dienste, keine Werbung und keine Server des Entwicklers.
   Einstellungen, gespeicherte Meldungen und Artikel bleiben auf dem Handy.
 
@@ -233,5 +241,6 @@ Daily Briefing steht ab Version 3.6.0 unter der **GNU General Public License v3.
 Sprachbibliothek enthält espeak-ng, das unter GPL-3.0 steht. Der vollständige Quellcode jeder
 Version liegt in diesem Repo.
 
-Die Stimmen selbst sind eigene Werke mit eigener Lizenz (CC0, Public Domain, CC BY); die App nennt
-sie bei jeder Stimme in Einstellungen › Vorlesen.
+Die Stimmen auf dem Gerät sind eigene Werke mit eigener Lizenz (CC0, Public Domain, CC BY), auch
+die mitgelieferte (Thorsten-Voice, CC0); die App nennt sie unter Einstellungen › Vorlesen ›
+Quellen & Lizenzen.

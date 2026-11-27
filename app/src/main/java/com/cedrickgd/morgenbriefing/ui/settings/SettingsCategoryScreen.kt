@@ -276,6 +276,7 @@ internal fun SettingsCategoryScreen(
         onVoice = viewModel::setVoice,
         onRate = viewModel::setListenRate,
         onPitch = viewModel::setListenPitch,
+        onOfflineOnly = viewModel::setListenOfflineOnly,
     )
 
     // After process death the saved position points into the real cards, and measuring the

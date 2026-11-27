@@ -373,6 +373,9 @@ class SettingsViewModel(
 
     fun setListenPitch(pitch: Float) = editListen { it.copy(pitch = ListenSettings.snapPitch(pitch)) }
 
+    /** "Nur offline vorlesen": no online voice reads, no text leaves the phone. */
+    fun setListenOfflineOnly(offlineOnly: Boolean) = editListen { it.copy(offlineOnly = offlineOnly) }
+
     private fun editListen(transform: (ListenSettings) -> ListenSettings) = edit { it.copy(listen = transform(it.listen)) }
 
     /**
