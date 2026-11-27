@@ -325,33 +325,3 @@ data class TtsEngine(
             else -> name.substringAfterLast('.')
         }
 }
-
-/** What the hint below the voice list suggests about "Google Sprachausgabe" (Speech Services by Google). */
-enum class GoogleVoiceHint {
-    /** Not on the phone: get it from the Play Store. */
-    INSTALL,
-
-    /** Installed, but another engine reads: switch to it. */
-    USE,
-}
-
-/** Google's engine has free offline voices of high quality; [hint] decides when the settings mention it. */
-internal object GoogleVoices {
-    const val PACKAGE = "com.google.android.tts"
-
-    /**
-     * Nothing while the engines are unknown, when Google already reads, or when the engine in use
-     * already has a voice of very high quality offline for [language] (a good setup stays quiet).
-     * Otherwise [GoogleVoiceHint.USE] when Google is installed, [GoogleVoiceHint.INSTALL] when not.
-     */
-    fun hint(voices: ListenVoices, language: String): GoogleVoiceHint? {
-        if (!voices.loaded || voices.engines.isEmpty()) return null
-        if (voices.engine == PACKAGE) return null
-        val excellent = voices.voices.any { it.language == language && it.offline && it.quality >= VoiceInfo.QUALITY_VERY_HIGH }
-        return when {
-            excellent -> null
-            voices.engines.any { it.name == PACKAGE } -> GoogleVoiceHint.USE
-            else -> GoogleVoiceHint.INSTALL
-        }
-    }
-}

@@ -2,10 +2,11 @@ package com.cedrickgd.morgenbriefing.i18n
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import com.cedrickgd.morgenbriefing.listen.NeuralFailure
 import com.cedrickgd.morgenbriefing.listen.NeuralVoice
 import com.cedrickgd.morgenbriefing.listen.VoiceGender
 import com.cedrickgd.morgenbriefing.listen.VoiceInfo
-import com.cedrickgd.morgenbriefing.listen.VoiceSource
+import com.cedrickgd.morgenbriefing.listen.VoiceKind
 import java.util.Locale
 
 /**
@@ -31,6 +32,8 @@ interface ListenStrings {
     val statusPaused: String
     val statusReading: String
     val statusOnlineVoice: String
+    /** Added to the status when an online voice should read but an offline one does ("LIEST VOR · OFFLINE-STIMME"). */
+    val statusOfflineVoice: String
     /** "NOCH ETWA 3 MIN." (upper-cased by the caller where needed). */
     fun remaining(minutes: Int): String
     val noEngineTitle: String
@@ -61,24 +64,20 @@ interface ListenStrings {
     // Settings card "Vorlesen"
     val settingsOverline: String
     val settingsTitle: String
-    val cardHint: String
     val engineOverline: String
     val languageOverline: String
     val languageAuto: String
     val languageAutoHint: String
     /** "Immer auf Deutsch – …" for a fixed reading language ([language] = ISO code). */
     fun languageFixedHint(language: String): String
-    /** Above the language chips when voices of several languages can be chosen. */
-    val voiceForOverline: String
     /** "Stimme für Deutsch". */
     fun voicesOverline(language: String): String
+    /** Names the three pills under "Automatisch" for screen readers: "Am liebsten". */
     val preferenceOverline: String
     val preferenceAny: String
     val preferenceFemale: String
     val preferenceMale: String
     val voiceAuto: String
-    /** What "Automatisch" reads with; [number] is the voice it picks right now, when listed. */
-    fun voiceAutoText(source: VoiceSource, gender: VoiceGender?, number: Int?): String
     /** "Stimme 1 · weiblich · offline" — [gender] only when the engine reveals it. */
     fun voiceLabel(number: Int, gender: VoiceGender?, offline: Boolean): String
     /** "Österreich · hohe Qualität"; [country] (ISO code) only when voices of several countries are listed. */
@@ -99,24 +98,48 @@ interface ListenStrings {
     val loadingVoices: String
     val voicesFailed: String
     val speedOverline: String
-    val speedHint: String
     val speedDescription: String
     val pitchOverline: String
     /** "Etwas höher" for one of the offered pitches. */
     fun pitchLabel(pitch: Float): String
     val pitchDescription: String
 
-    // "Natürliche Stimmen": downloadable voices (Piper via sherpa-onnx)
-    val neuralOverline: String
-    val neuralHint: String
-    /** Shown while the phone is on mobile data. */
-    val neuralMetered: String
+    // The voice picker: online voices, voices stored on the phone (Piper via sherpa-onnx), the phone's own
+    /** The small tag of a voice: "Online", "Auf dem Gerät", "Handy". */
+    fun kindName(kind: VoiceKind): String
+    /** Screen reader hints of the row that opens and closes the list of voices. */
+    val showVoices: String
+    val hideVoices: String
+    /** Under "Automatisch": the voice it reads with right now ("Liest gerade mit Tanja"). */
+    fun autoReadsWith(name: String): String
+    /** The toggle that reveals the phone's own voices: "Stimmen des Handys (8)". */
+    fun phoneVoices(count: Int): String
+    /** Instead of a size, for the voice that ships with the app. */
+    val bundledVoice: String
+    /** "21 MB", with "über mobile Daten" while the phone is not on Wi-Fi. */
+    fun downloadSize(megabytes: Int, metered: Boolean): String
+    /** Screen reader text of a voice's download button. */
+    fun downloadVoice(name: String, megabytes: Int): String
+    /** Why a voice did not download, in one sentence. */
+    fun downloadFailed(reason: NeuralFailure): String
+    /** Next to a stored voice that failed to load (reading or sample). */
+    val voiceDoesNotLoad: String
+    /** Next to an online voice whose sample could not be fetched. */
+    val previewNeedsInternet: String
+    val offlineOnlyTitle: String
+    /** Under the switch while it is off: what online voices send where. */
+    val offlineOnlyOff: String
+    val offlineOnlyOn: String
+    val sourcesTitle: String
+    val showSources: String
+    val hideSources: String
+    val sourcesOnline: String
+    val sourcesDevice: String
+    val sourcesPhone: String
     /** "Thorsten · männlich". */
     fun neuralVoiceTitle(name: String, gender: VoiceGender): String
     /** "Aufnahmen: Thorsten-Voice · CC0"; [licence] is a short licence name or `NeuralVoice.PUBLIC_DOMAIN`. */
     fun neuralVoiceDetails(dataset: String, licence: String): String
-    /** Button of a voice that is not on the phone: "Laden · 21 MB". */
-    fun neuralDownload(megabytes: Int): String
     /** "8 von 21 MB". */
     fun neuralProgress(doneMegabytes: Int, totalMegabytes: Int): String
     val neuralUnpacking: String
@@ -124,15 +147,6 @@ interface ListenStrings {
     fun neuralCancel(name: String): String
     /** Screen reader text of the delete button of an installed voice. */
     fun neuralDelete(name: String): String
-    val neuralFailed: String
-    /** Where the voices come from (below the list). */
-    val neuralSource: String
-
-    // Hint about Google's text-to-speech engine ([com.cedrickgd.morgenbriefing.listen.GoogleVoiceHint])
-    val googleInstallHint: String
-    val googleInstallAction: String
-    val googleUseHint: String
-    val googleUseAction: String
 
     companion object {
         fun of(lang: AppLanguage): ListenStrings = when (lang) {
@@ -205,6 +219,7 @@ interface ListenStrings {
         override val statusPaused = "PAUSIERT"
         override val statusReading = "LIEST VOR"
         override val statusOnlineVoice = "ONLINE-STIMME"
+        override val statusOfflineVoice = "OFFLINE-STIMME"
         override fun remaining(minutes: Int) = "NOCH ETWA $minutes MIN."
         override val noEngineTitle = "Vorlesen nicht verfügbar"
         override val noEngineText = "Richte eine Sprachausgabe ein."
@@ -228,28 +243,17 @@ interface ListenStrings {
         override val sampleSentence = "Guten Morgen! So klingt diese Stimme, wenn sie dir deine Nachrichten vorliest."
         override val settingsOverline = "So klingt Zuhören"
         override val settingsTitle = "Vorlesen"
-        override val cardHint = "Stimme, Tempo und Sprache, wenn die App dir Artikel vorliest."
         override val engineOverline = "Sprachausgabe"
         override val languageOverline = "Sprache"
         override val languageAuto = "Automatisch"
-        override val languageAutoHint = "Jeder Artikel in seiner eigenen Sprache – ein englischer Suchtreffer wird auf Englisch vorgelesen."
-        override fun languageFixedHint(language: String) = "Immer auf ${languageName(language)} – auch Artikel in anderen Sprachen."
-        override val voiceForOverline = "Stimme für"
+        override val languageAutoHint = "Jeder Artikel in seiner Sprache."
+        override fun languageFixedHint(language: String) = "Alles auf ${languageName(language)}, auch Artikel in anderen Sprachen."
         override fun voicesOverline(language: String) = "Stimme für ${languageName(language)}"
         override val preferenceOverline = "Am liebsten"
         override val preferenceAny = "Egal"
         override val preferenceFemale = "Weiblich"
         override val preferenceMale = "Männlich"
         override val voiceAuto = "Automatisch"
-        override fun voiceAutoText(source: VoiceSource, gender: VoiceGender?, number: Int?): String {
-            val what = when {
-                source == VoiceSource.PREFERENCE && gender == VoiceGender.FEMALE -> "Eine weibliche Stimme"
-                source == VoiceSource.PREFERENCE && gender == VoiceGender.MALE -> "Eine männliche Stimme"
-                source == VoiceSource.ENGINE_DEFAULT -> "Die Standardstimme der Sprachausgabe"
-                else -> "Die beste Offline-Stimme"
-            }
-            return if (number != null) "$what · gerade Stimme $number" else what
-        }
         override fun voiceLabel(number: Int, gender: VoiceGender?, offline: Boolean) = ListenStrings.details(
             "Stimme $number",
             when (gender) {
@@ -281,29 +285,48 @@ interface ListenStrings {
         override val loadingVoices = "Stimmen werden geladen …"
         override val voicesFailed = "Die Sprachausgabe antwortet gerade nicht."
         override val speedOverline = "Tempo"
-        override val speedHint = "Gilt sofort, auch mitten im Artikel. Im Mini-Player wechselst du es mit einem Tipp."
         override val speedDescription = "Vorlesetempo"
         override val pitchOverline = "Tonhöhe"
         override fun pitchLabel(pitch: Float) = listOf("Tiefer", "Etwas tiefer", "Normal", "Etwas höher", "Höher")[ListenStrings.pitchStep(pitch)]
         override val pitchDescription = "Tonhöhe der Stimme"
-        override val neuralOverline = "Natürliche Stimmen"
-        override val neuralHint = "Trainiert mit Aufnahmen echter Sprecher, und sie lesen ohne Internet. Lade eine Stimme einmal, dann bleibt sie auf dem Handy."
-        override val neuralMetered = "Du bist nicht im WLAN. Eine Stimme lädt dann über mobile Daten."
         override fun neuralVoiceTitle(name: String, gender: VoiceGender) =
             "$name · " + if (gender == VoiceGender.FEMALE) "weiblich" else "männlich"
         override fun neuralVoiceDetails(dataset: String, licence: String) =
             "Aufnahmen: $dataset · " + if (licence == NeuralVoice.PUBLIC_DOMAIN) "gemeinfrei" else licence
-        override fun neuralDownload(megabytes: Int) = "Laden · $megabytes MB"
         override fun neuralProgress(doneMegabytes: Int, totalMegabytes: Int) = "$doneMegabytes von $totalMegabytes MB"
+        override fun kindName(kind: VoiceKind) = when (kind) {
+            VoiceKind.ONLINE -> "Online"
+            VoiceKind.DEVICE -> "Auf dem Gerät"
+            VoiceKind.PHONE -> "Handy"
+        }
+        override val showVoices = "Stimmen zeigen"
+        override val hideVoices = "Stimmen ausblenden"
+        override fun autoReadsWith(name: String) = "Liest gerade mit $name"
+        override fun phoneVoices(count: Int) = "Stimmen des Handys ($count)"
+        override val bundledVoice = "In der App enthalten"
+        override fun downloadSize(megabytes: Int, metered: Boolean) = "$megabytes MB" + if (metered) " über mobile Daten" else ""
+        override fun downloadVoice(name: String, megabytes: Int) = "$name laden, $megabytes MB"
+        override fun downloadFailed(reason: NeuralFailure) = when (reason) {
+            NeuralFailure.NO_CONNECTION -> "Keine Verbindung. Der Download ist dreimal abgebrochen."
+            NeuralFailure.SERVER -> "GitHub hat die Datei gerade nicht geliefert."
+            NeuralFailure.NO_SPACE -> "Zu wenig freier Speicher für diese Stimme."
+            NeuralFailure.DAMAGED -> "Die Datei kam beschädigt an."
+            NeuralFailure.OTHER -> "Der Download hat nicht geklappt."
+        }
+        override val voiceDoesNotLoad = "Diese Stimme lädt auf diesem Handy nicht. Bis zum nächsten App-Start liest eine andere."
+        override val previewNeedsInternet = "Keine Verbindung. Diese Stimme braucht Internet."
+        override val offlineOnlyTitle = "Nur offline vorlesen"
+        override val offlineOnlyOff = "Aus: Online-Stimmen lesen vor, ihr Text geht an Microsoft."
+        override val offlineOnlyOn = "An: Kein Text verlässt dein Handy."
+        override val sourcesTitle = "Quellen & Lizenzen"
+        override val showSources = "Quellen und Lizenzen zeigen"
+        override val hideSources = "Quellen und Lizenzen ausblenden"
+        override val sourcesOnline = "Online-Stimmen: Microsoft Edge „Laut vorlesen“. Die Schnittstelle ist inoffiziell und kann jederzeit ausfallen. Dann liest eine Offline-Stimme weiter."
+        override val sourcesDevice = "Stimmen auf dem Gerät: Projekt Piper, über sherpa-onnx (k2-fsa) von GitHub. Die Sprachbibliothek enthält espeak-ng (GPL-3.0)."
+        override val sourcesPhone = "Stimmen des Handys: die Sprachausgabe, die auf deinem Handy installiert ist."
         override val neuralUnpacking = "Wird entpackt …"
         override fun neuralCancel(name: String) = "Download von $name abbrechen"
         override fun neuralDelete(name: String) = "$name löschen"
-        override val neuralFailed = "Laden hat nicht geklappt. Prüf die Verbindung und tippe nochmal auf Laden."
-        override val neuralSource = "Die Stimmen stammen aus dem Projekt Piper und kommen über sherpa-onnx (k2-fsa) von GitHub. Bei jeder Stimme stehen ihre Aufnahmen und deren Lizenz."
-        override val googleInstallHint = "Google Sprachausgabe bringt kostenlose Offline-Stimmen in hoher Qualität mit."
-        override val googleInstallAction = "Google Sprachausgabe laden"
-        override val googleUseHint = "Google Sprachausgabe ist schon installiert. Ihre Offline-Stimmen klingen oft natürlicher."
-        override val googleUseAction = "Google verwenden"
     }
 
     private object En : ListenStrings {
@@ -323,6 +346,7 @@ interface ListenStrings {
         override val statusPaused = "PAUSED"
         override val statusReading = "READING ALOUD"
         override val statusOnlineVoice = "ONLINE VOICE"
+        override val statusOfflineVoice = "OFFLINE VOICE"
         override fun remaining(minutes: Int) = "ABOUT $minutes MIN LEFT"
         override val noEngineTitle = "Reading aloud unavailable"
         override val noEngineText = "Set up a text-to-speech engine."
@@ -342,28 +366,17 @@ interface ListenStrings {
         override val sampleSentence = "Good morning! This is how this voice sounds when it reads you the news."
         override val settingsOverline = "How listening sounds"
         override val settingsTitle = "Read aloud"
-        override val cardHint = "Voice, speed and language when the app reads articles to you."
         override val engineOverline = "Text-to-speech engine"
         override val languageOverline = "Language"
         override val languageAuto = "Automatic"
-        override val languageAutoHint = "Every article in its own language – a German search result is read in German."
-        override fun languageFixedHint(language: String) = "Always in ${languageName(language)} – articles in other languages too."
-        override val voiceForOverline = "Voice for"
+        override val languageAutoHint = "Each article in its own language."
+        override fun languageFixedHint(language: String) = "Everything in ${languageName(language)}, articles in other languages too."
         override fun voicesOverline(language: String) = "${languageName(language)} voice"
         override val preferenceOverline = "Prefer"
         override val preferenceAny = "Any"
         override val preferenceFemale = "Female"
         override val preferenceMale = "Male"
         override val voiceAuto = "Automatic"
-        override fun voiceAutoText(source: VoiceSource, gender: VoiceGender?, number: Int?): String {
-            val what = when {
-                source == VoiceSource.PREFERENCE && gender == VoiceGender.FEMALE -> "A female voice"
-                source == VoiceSource.PREFERENCE && gender == VoiceGender.MALE -> "A male voice"
-                source == VoiceSource.ENGINE_DEFAULT -> "The engine's default voice"
-                else -> "The best offline voice"
-            }
-            return if (number != null) "$what · currently voice $number" else what
-        }
         override fun voiceLabel(number: Int, gender: VoiceGender?, offline: Boolean) = ListenStrings.details(
             "Voice $number",
             when (gender) {
@@ -394,29 +407,48 @@ interface ListenStrings {
         override val loadingVoices = "Loading voices …"
         override val voicesFailed = "The text-to-speech engine isn't responding right now."
         override val speedOverline = "Speed"
-        override val speedHint = "Applies right away, even mid-article. In the mini player, one tap switches it."
         override val speedDescription = "Reading speed"
         override val pitchOverline = "Pitch"
         override fun pitchLabel(pitch: Float) = listOf("Lower", "Slightly lower", "Normal", "Slightly higher", "Higher")[ListenStrings.pitchStep(pitch)]
         override val pitchDescription = "Pitch of the voice"
-        override val neuralOverline = "Natural voices"
-        override val neuralHint = "Trained on recordings of real speakers, and they read without internet. Download a voice once and it stays on your phone."
-        override val neuralMetered = "You're not on Wi-Fi. A voice will download over mobile data."
         override fun neuralVoiceTitle(name: String, gender: VoiceGender) =
             "$name · " + if (gender == VoiceGender.FEMALE) "female" else "male"
         override fun neuralVoiceDetails(dataset: String, licence: String) =
             "Recordings: $dataset · " + if (licence == NeuralVoice.PUBLIC_DOMAIN) "public domain" else licence
-        override fun neuralDownload(megabytes: Int) = "Download · $megabytes MB"
         override fun neuralProgress(doneMegabytes: Int, totalMegabytes: Int) = "$doneMegabytes of $totalMegabytes MB"
+        override fun kindName(kind: VoiceKind) = when (kind) {
+            VoiceKind.ONLINE -> "Online"
+            VoiceKind.DEVICE -> "On device"
+            VoiceKind.PHONE -> "Phone"
+        }
+        override val showVoices = "Show voices"
+        override val hideVoices = "Hide voices"
+        override fun autoReadsWith(name: String) = "Reading with $name right now"
+        override fun phoneVoices(count: Int) = "Phone voices ($count)"
+        override val bundledVoice = "Included in the app"
+        override fun downloadSize(megabytes: Int, metered: Boolean) = "$megabytes MB" + if (metered) " over mobile data" else ""
+        override fun downloadVoice(name: String, megabytes: Int) = "Download $name, $megabytes MB"
+        override fun downloadFailed(reason: NeuralFailure) = when (reason) {
+            NeuralFailure.NO_CONNECTION -> "No connection. The download broke off three times."
+            NeuralFailure.SERVER -> "GitHub didn't deliver the file just now."
+            NeuralFailure.NO_SPACE -> "Not enough free storage for this voice."
+            NeuralFailure.DAMAGED -> "The file arrived damaged."
+            NeuralFailure.OTHER -> "The download didn't work."
+        }
+        override val voiceDoesNotLoad = "This voice doesn't load on this phone. Another one reads until the app restarts."
+        override val previewNeedsInternet = "No connection. This voice needs the internet."
+        override val offlineOnlyTitle = "Read offline only"
+        override val offlineOnlyOff = "Off: online voices read, and their text goes to Microsoft."
+        override val offlineOnlyOn = "On: no text leaves your phone."
+        override val sourcesTitle = "Sources & licences"
+        override val showSources = "Show sources and licences"
+        override val hideSources = "Hide sources and licences"
+        override val sourcesOnline = "Online voices: Microsoft Edge Read Aloud. The interface is unofficial and can stop working at any time. An offline voice then reads on."
+        override val sourcesDevice = "On-device voices: the Piper project, via sherpa-onnx (k2-fsa) on GitHub. The speech library contains espeak-ng (GPL-3.0)."
+        override val sourcesPhone = "Phone voices: the text-to-speech engine installed on your phone."
         override val neuralUnpacking = "Unpacking …"
         override fun neuralCancel(name: String) = "Stop downloading $name"
         override fun neuralDelete(name: String) = "Delete $name"
-        override val neuralFailed = "The download didn't work. Check your connection and tap Download again."
-        override val neuralSource = "The voices come from the Piper project, via sherpa-onnx (k2-fsa) on GitHub. Each voice lists its recordings and their licence."
-        override val googleInstallHint = "Speech Services by Google comes with free offline voices in high quality."
-        override val googleInstallAction = "Get Speech Services by Google"
-        override val googleUseHint = "Speech Services by Google is already installed. Its offline voices often sound more natural."
-        override val googleUseAction = "Use Google"
     }
 
     private object Fr : ListenStrings {
@@ -436,6 +468,7 @@ interface ListenStrings {
         override val statusPaused = "EN PAUSE"
         override val statusReading = "LECTURE"
         override val statusOnlineVoice = "VOIX EN LIGNE"
+        override val statusOfflineVoice = "VOIX HORS LIGNE"
         override fun remaining(minutes: Int) = "ENCORE ENV. $minutes MIN"
         override val noEngineTitle = "Lecture à voix haute indisponible"
         override val noEngineText = "Configure une synthèse vocale."
@@ -455,28 +488,17 @@ interface ListenStrings {
         override val sampleSentence = "Bonjour ! Voici comment sonne cette voix quand elle te lit les actualités."
         override val settingsOverline = "Comment sonne l'écoute"
         override val settingsTitle = "Lecture à voix haute"
-        override val cardHint = "Voix, vitesse et langue quand l'appli te lit des articles."
         override val engineOverline = "Moteur de synthèse vocale"
         override val languageOverline = "Langue"
         override val languageAuto = "Automatique"
-        override val languageAutoHint = "Chaque article dans sa propre langue – un résultat de recherche en anglais est lu en anglais."
-        override fun languageFixedHint(language: String) = "Toujours en ${languageName(language)} – même les articles dans d'autres langues."
-        override val voiceForOverline = "Voix pour"
+        override val languageAutoHint = "Chaque article dans sa langue."
+        override fun languageFixedHint(language: String) = "Tout en ${languageName(language)}, même les articles dans une autre langue."
         override fun voicesOverline(language: String) = "Voix en ${languageName(language)}"
         override val preferenceOverline = "De préférence"
         override val preferenceAny = "Peu importe"
         override val preferenceFemale = "Féminine"
         override val preferenceMale = "Masculine"
         override val voiceAuto = "Automatique"
-        override fun voiceAutoText(source: VoiceSource, gender: VoiceGender?, number: Int?): String {
-            val what = when {
-                source == VoiceSource.PREFERENCE && gender == VoiceGender.FEMALE -> "Une voix féminine"
-                source == VoiceSource.PREFERENCE && gender == VoiceGender.MALE -> "Une voix masculine"
-                source == VoiceSource.ENGINE_DEFAULT -> "La voix par défaut du moteur"
-                else -> "La meilleure voix hors ligne"
-            }
-            return if (number != null) "$what · en ce moment voix $number" else what
-        }
         override fun voiceLabel(number: Int, gender: VoiceGender?, offline: Boolean) = ListenStrings.details(
             "Voix $number",
             when (gender) {
@@ -507,30 +529,49 @@ interface ListenStrings {
         override val loadingVoices = "Chargement des voix …"
         override val voicesFailed = "La synthèse vocale ne répond pas pour le moment."
         override val speedOverline = "Vitesse"
-        override val speedHint = "S'applique tout de suite, même en pleine lecture. Dans le mini-lecteur, un tap suffit pour la changer."
         override val speedDescription = "Vitesse de lecture"
         override val pitchOverline = "Hauteur"
         override fun pitchLabel(pitch: Float) =
             listOf("Plus grave", "Un peu plus grave", "Normale", "Un peu plus aiguë", "Plus aiguë")[ListenStrings.pitchStep(pitch)]
         override val pitchDescription = "Hauteur de la voix"
-        override val neuralOverline = "Voix naturelles"
-        override val neuralHint = "Entraînées sur des enregistrements de vraies personnes, elles lisent sans internet. Télécharge une voix une fois, elle reste sur ton téléphone."
-        override val neuralMetered = "Tu n'es pas en Wi-Fi. La voix se téléchargera avec tes données mobiles."
         override fun neuralVoiceTitle(name: String, gender: VoiceGender) =
             "$name · " + if (gender == VoiceGender.FEMALE) "féminine" else "masculine"
         override fun neuralVoiceDetails(dataset: String, licence: String) =
             "Enregistrements : $dataset · " + if (licence == NeuralVoice.PUBLIC_DOMAIN) "domaine public" else licence
-        override fun neuralDownload(megabytes: Int) = "Télécharger · $megabytes Mo"
         override fun neuralProgress(doneMegabytes: Int, totalMegabytes: Int) = "$doneMegabytes sur $totalMegabytes Mo"
+        override fun kindName(kind: VoiceKind) = when (kind) {
+            VoiceKind.ONLINE -> "En ligne"
+            VoiceKind.DEVICE -> "Sur l'appareil"
+            VoiceKind.PHONE -> "Téléphone"
+        }
+        override val showVoices = "Afficher les voix"
+        override val hideVoices = "Masquer les voix"
+        override fun autoReadsWith(name: String) = "Lit en ce moment avec $name"
+        override fun phoneVoices(count: Int) = "Voix du téléphone ($count)"
+        override val bundledVoice = "Incluse dans l'appli"
+        override fun downloadSize(megabytes: Int, metered: Boolean) = "$megabytes Mo" + if (metered) " en données mobiles" else ""
+        override fun downloadVoice(name: String, megabytes: Int) = "Télécharger $name, $megabytes Mo"
+        override fun downloadFailed(reason: NeuralFailure) = when (reason) {
+            NeuralFailure.NO_CONNECTION -> "Pas de connexion. Le téléchargement s'est interrompu trois fois."
+            NeuralFailure.SERVER -> "GitHub n'a pas fourni le fichier pour l'instant."
+            NeuralFailure.NO_SPACE -> "Pas assez d'espace libre pour cette voix."
+            NeuralFailure.DAMAGED -> "Le fichier est arrivé endommagé."
+            NeuralFailure.OTHER -> "Le téléchargement n'a pas marché."
+        }
+        override val voiceDoesNotLoad = "Cette voix ne se charge pas sur ce téléphone. Une autre lit jusqu'au prochain démarrage de l'appli."
+        override val previewNeedsInternet = "Pas de connexion. Cette voix a besoin d'Internet."
+        override val offlineOnlyTitle = "Lire uniquement hors ligne"
+        override val offlineOnlyOff = "Désactivé : les voix en ligne lisent, et leur texte part chez Microsoft."
+        override val offlineOnlyOn = "Activé : aucun texte ne quitte ton téléphone."
+        override val sourcesTitle = "Sources et licences"
+        override val showSources = "Afficher les sources et licences"
+        override val hideSources = "Masquer les sources et licences"
+        override val sourcesOnline = "Voix en ligne : la lecture à voix haute de Microsoft Edge. L'interface n'est pas officielle et peut s'arrêter à tout moment. Une voix hors ligne prend alors le relais."
+        override val sourcesDevice = "Voix sur l'appareil : le projet Piper, via sherpa-onnx (k2-fsa) sur GitHub. La bibliothèque vocale contient espeak-ng (GPL-3.0)."
+        override val sourcesPhone = "Voix du téléphone : la synthèse vocale installée sur ton téléphone."
         override val neuralUnpacking = "Décompression …"
         override fun neuralCancel(name: String) = "Arrêter le téléchargement de $name"
         override fun neuralDelete(name: String) = "Supprimer $name"
-        override val neuralFailed = "Le téléchargement n'a pas marché. Vérifie ta connexion et touche à nouveau Télécharger."
-        override val neuralSource = "Les voix viennent du projet Piper, via sherpa-onnx (k2-fsa) sur GitHub. Chaque voix indique ses enregistrements et leur licence."
-        override val googleInstallHint = "Synthèse vocale Google propose gratuitement des voix hors ligne de haute qualité."
-        override val googleInstallAction = "Installer Synthèse vocale Google"
-        override val googleUseHint = "Synthèse vocale Google est déjà installée. Ses voix hors ligne sonnent souvent plus naturel."
-        override val googleUseAction = "Utiliser Google"
     }
 
     private object Es : ListenStrings {
@@ -550,6 +591,7 @@ interface ListenStrings {
         override val statusPaused = "EN PAUSA"
         override val statusReading = "LEYENDO"
         override val statusOnlineVoice = "VOZ EN LÍNEA"
+        override val statusOfflineVoice = "VOZ SIN CONEXIÓN"
         override fun remaining(minutes: Int) = "QUEDAN UNOS $minutes MIN"
         override val noEngineTitle = "Lectura en voz alta no disponible"
         override val noEngineText = "Configura una síntesis de voz."
@@ -569,28 +611,17 @@ interface ListenStrings {
         override val sampleSentence = "¡Buenos días! Así suena esta voz cuando te lee las noticias."
         override val settingsOverline = "Cómo suena escuchar"
         override val settingsTitle = "Lectura en voz alta"
-        override val cardHint = "Voz, velocidad e idioma cuando la app te lee artículos."
         override val engineOverline = "Motor de voz"
         override val languageOverline = "Idioma"
         override val languageAuto = "Automático"
-        override val languageAutoHint = "Cada artículo en su propio idioma: un resultado de búsqueda en inglés se lee en inglés."
-        override fun languageFixedHint(language: String) = "Siempre en ${languageName(language)}, también los artículos en otros idiomas."
-        override val voiceForOverline = "Voz para"
+        override val languageAutoHint = "Cada artículo en su idioma."
+        override fun languageFixedHint(language: String) = "Todo en ${languageName(language)}, también los artículos en otros idiomas."
         override fun voicesOverline(language: String) = "Voz en ${languageName(language)}"
         override val preferenceOverline = "Preferencia"
         override val preferenceAny = "Da igual"
         override val preferenceFemale = "Femenina"
         override val preferenceMale = "Masculina"
         override val voiceAuto = "Automática"
-        override fun voiceAutoText(source: VoiceSource, gender: VoiceGender?, number: Int?): String {
-            val what = when {
-                source == VoiceSource.PREFERENCE && gender == VoiceGender.FEMALE -> "Una voz femenina"
-                source == VoiceSource.PREFERENCE && gender == VoiceGender.MALE -> "Una voz masculina"
-                source == VoiceSource.ENGINE_DEFAULT -> "La voz predeterminada del motor"
-                else -> "La mejor voz sin conexión"
-            }
-            return if (number != null) "$what · ahora la voz $number" else what
-        }
         override fun voiceLabel(number: Int, gender: VoiceGender?, offline: Boolean) = ListenStrings.details(
             "Voz $number",
             when (gender) {
@@ -621,30 +652,49 @@ interface ListenStrings {
         override val loadingVoices = "Cargando voces …"
         override val voicesFailed = "La síntesis de voz no responde ahora mismo."
         override val speedOverline = "Velocidad"
-        override val speedHint = "Se aplica al momento, incluso a mitad del artículo. En el minirreproductor la cambias con un toque."
         override val speedDescription = "Velocidad de lectura"
         override val pitchOverline = "Tono"
         override fun pitchLabel(pitch: Float) =
             listOf("Más grave", "Algo más grave", "Normal", "Algo más aguda", "Más aguda")[ListenStrings.pitchStep(pitch)]
         override val pitchDescription = "Tono de la voz"
-        override val neuralOverline = "Voces naturales"
-        override val neuralHint = "Entrenadas con grabaciones de personas reales, leen sin internet. Descarga una voz una vez y se queda en tu móvil."
-        override val neuralMetered = "No estás en una red wifi. La voz se descargará con datos móviles."
         override fun neuralVoiceTitle(name: String, gender: VoiceGender) =
             "$name · " + if (gender == VoiceGender.FEMALE) "femenina" else "masculina"
         override fun neuralVoiceDetails(dataset: String, licence: String) =
             "Grabaciones: $dataset · " + if (licence == NeuralVoice.PUBLIC_DOMAIN) "dominio público" else licence
-        override fun neuralDownload(megabytes: Int) = "Descargar · $megabytes MB"
         override fun neuralProgress(doneMegabytes: Int, totalMegabytes: Int) = "$doneMegabytes de $totalMegabytes MB"
+        override fun kindName(kind: VoiceKind) = when (kind) {
+            VoiceKind.ONLINE -> "En línea"
+            VoiceKind.DEVICE -> "En el dispositivo"
+            VoiceKind.PHONE -> "Teléfono"
+        }
+        override val showVoices = "Mostrar las voces"
+        override val hideVoices = "Ocultar las voces"
+        override fun autoReadsWith(name: String) = "Ahora lee con $name"
+        override fun phoneVoices(count: Int) = "Voces del teléfono ($count)"
+        override val bundledVoice = "Incluida en la app"
+        override fun downloadSize(megabytes: Int, metered: Boolean) = "$megabytes MB" + if (metered) " con datos móviles" else ""
+        override fun downloadVoice(name: String, megabytes: Int) = "Descargar $name, $megabytes MB"
+        override fun downloadFailed(reason: NeuralFailure) = when (reason) {
+            NeuralFailure.NO_CONNECTION -> "Sin conexión. La descarga se cortó tres veces."
+            NeuralFailure.SERVER -> "GitHub no entregó el archivo ahora mismo."
+            NeuralFailure.NO_SPACE -> "No hay espacio libre suficiente para esta voz."
+            NeuralFailure.DAMAGED -> "El archivo llegó dañado."
+            NeuralFailure.OTHER -> "La descarga no funcionó."
+        }
+        override val voiceDoesNotLoad = "Esta voz no se carga en este teléfono. Otra lee hasta que reinicies la app."
+        override val previewNeedsInternet = "Sin conexión. Esta voz necesita Internet."
+        override val offlineOnlyTitle = "Leer solo sin conexión"
+        override val offlineOnlyOff = "Desactivado: leen las voces en línea y su texto va a Microsoft."
+        override val offlineOnlyOn = "Activado: ningún texto sale de tu teléfono."
+        override val sourcesTitle = "Fuentes y licencias"
+        override val showSources = "Mostrar fuentes y licencias"
+        override val hideSources = "Ocultar fuentes y licencias"
+        override val sourcesOnline = "Voces en línea: la lectura en voz alta de Microsoft Edge. La interfaz no es oficial y puede dejar de funcionar en cualquier momento. Entonces sigue leyendo una voz sin conexión."
+        override val sourcesDevice = "Voces en el dispositivo: el proyecto Piper, a través de sherpa-onnx (k2-fsa) en GitHub. La biblioteca de voz contiene espeak-ng (GPL-3.0)."
+        override val sourcesPhone = "Voces del teléfono: el motor de voz instalado en tu teléfono."
         override val neuralUnpacking = "Descomprimiendo …"
         override fun neuralCancel(name: String) = "Detener la descarga de $name"
         override fun neuralDelete(name: String) = "Eliminar $name"
-        override val neuralFailed = "La descarga no funcionó. Revisa la conexión y toca Descargar otra vez."
-        override val neuralSource = "Las voces vienen del proyecto Piper, a través de sherpa-onnx (k2-fsa) en GitHub. Cada voz indica sus grabaciones y su licencia."
-        override val googleInstallHint = "Servicios de voz de Google incluye voces sin conexión gratuitas y de alta calidad."
-        override val googleInstallAction = "Instalar Servicios de voz de Google"
-        override val googleUseHint = "Servicios de voz de Google ya está instalado. Sus voces sin conexión suelen sonar más naturales."
-        override val googleUseAction = "Usar Google"
     }
 
     private object It : ListenStrings {
@@ -664,6 +714,7 @@ interface ListenStrings {
         override val statusPaused = "IN PAUSA"
         override val statusReading = "LETTURA"
         override val statusOnlineVoice = "VOCE ONLINE"
+        override val statusOfflineVoice = "VOCE OFFLINE"
         override fun remaining(minutes: Int) = "ANCORA CIRCA $minutes MIN"
         override val noEngineTitle = "Lettura ad alta voce non disponibile"
         override val noEngineText = "Configura una sintesi vocale."
@@ -683,28 +734,17 @@ interface ListenStrings {
         override val sampleSentence = "Buongiorno! Ecco come suona questa voce quando ti legge le notizie."
         override val settingsOverline = "Come suona l'ascolto"
         override val settingsTitle = "Lettura ad alta voce"
-        override val cardHint = "Voce, velocità e lingua quando l'app ti legge gli articoli."
         override val engineOverline = "Motore di sintesi vocale"
         override val languageOverline = "Lingua"
         override val languageAuto = "Automatica"
-        override val languageAutoHint = "Ogni articolo nella sua lingua: un risultato di ricerca in inglese viene letto in inglese."
-        override fun languageFixedHint(language: String) = "Sempre in ${languageName(language)}, anche gli articoli in altre lingue."
-        override val voiceForOverline = "Voce per"
+        override val languageAutoHint = "Ogni articolo nella sua lingua."
+        override fun languageFixedHint(language: String) = "Tutto in ${languageName(language)}, anche gli articoli in altre lingue."
         override fun voicesOverline(language: String) = "Voce in ${languageName(language)}"
         override val preferenceOverline = "Preferenza"
         override val preferenceAny = "Indifferente"
         override val preferenceFemale = "Femminile"
         override val preferenceMale = "Maschile"
         override val voiceAuto = "Automatica"
-        override fun voiceAutoText(source: VoiceSource, gender: VoiceGender?, number: Int?): String {
-            val what = when {
-                source == VoiceSource.PREFERENCE && gender == VoiceGender.FEMALE -> "Una voce femminile"
-                source == VoiceSource.PREFERENCE && gender == VoiceGender.MALE -> "Una voce maschile"
-                source == VoiceSource.ENGINE_DEFAULT -> "La voce predefinita del motore"
-                else -> "La migliore voce offline"
-            }
-            return if (number != null) "$what · ora la voce $number" else what
-        }
         override fun voiceLabel(number: Int, gender: VoiceGender?, offline: Boolean) = ListenStrings.details(
             "Voce $number",
             when (gender) {
@@ -735,30 +775,49 @@ interface ListenStrings {
         override val loadingVoices = "Caricamento delle voci …"
         override val voicesFailed = "La sintesi vocale non risponde in questo momento."
         override val speedOverline = "Velocità"
-        override val speedHint = "Vale subito, anche a metà articolo. Nel mini player la cambi con un tocco."
         override val speedDescription = "Velocità di lettura"
         override val pitchOverline = "Tono"
         override fun pitchLabel(pitch: Float) =
             listOf("Più grave", "Un po' più grave", "Normale", "Un po' più acuta", "Più acuta")[ListenStrings.pitchStep(pitch)]
         override val pitchDescription = "Tono della voce"
-        override val neuralOverline = "Voci naturali"
-        override val neuralHint = "Addestrate su registrazioni di persone vere, leggono senza internet. Scarica una voce una volta e resta sul telefono."
-        override val neuralMetered = "Non sei in Wi-Fi. La voce verrà scaricata con i dati mobili."
         override fun neuralVoiceTitle(name: String, gender: VoiceGender) =
             "$name · " + if (gender == VoiceGender.FEMALE) "femminile" else "maschile"
         override fun neuralVoiceDetails(dataset: String, licence: String) =
             "Registrazioni: $dataset · " + if (licence == NeuralVoice.PUBLIC_DOMAIN) "pubblico dominio" else licence
-        override fun neuralDownload(megabytes: Int) = "Scarica · $megabytes MB"
         override fun neuralProgress(doneMegabytes: Int, totalMegabytes: Int) = "$doneMegabytes di $totalMegabytes MB"
+        override fun kindName(kind: VoiceKind) = when (kind) {
+            VoiceKind.ONLINE -> "Online"
+            VoiceKind.DEVICE -> "Sul dispositivo"
+            VoiceKind.PHONE -> "Telefono"
+        }
+        override val showVoices = "Mostra le voci"
+        override val hideVoices = "Nascondi le voci"
+        override fun autoReadsWith(name: String) = "Ora legge con $name"
+        override fun phoneVoices(count: Int) = "Voci del telefono ($count)"
+        override val bundledVoice = "Inclusa nell'app"
+        override fun downloadSize(megabytes: Int, metered: Boolean) = "$megabytes MB" + if (metered) " con i dati mobili" else ""
+        override fun downloadVoice(name: String, megabytes: Int) = "Scarica $name, $megabytes MB"
+        override fun downloadFailed(reason: NeuralFailure) = when (reason) {
+            NeuralFailure.NO_CONNECTION -> "Nessuna connessione. Il download si è interrotto tre volte."
+            NeuralFailure.SERVER -> "GitHub non ha fornito il file in questo momento."
+            NeuralFailure.NO_SPACE -> "Spazio libero insufficiente per questa voce."
+            NeuralFailure.DAMAGED -> "Il file è arrivato danneggiato."
+            NeuralFailure.OTHER -> "Il download non è riuscito."
+        }
+        override val voiceDoesNotLoad = "Questa voce non si carica su questo telefono. Ne legge un'altra fino al prossimo avvio dell'app."
+        override val previewNeedsInternet = "Nessuna connessione. Questa voce ha bisogno di Internet."
+        override val offlineOnlyTitle = "Leggi solo offline"
+        override val offlineOnlyOff = "Disattivato: leggono le voci online e il loro testo va a Microsoft."
+        override val offlineOnlyOn = "Attivato: nessun testo lascia il tuo telefono."
+        override val sourcesTitle = "Fonti e licenze"
+        override val showSources = "Mostra fonti e licenze"
+        override val hideSources = "Nascondi fonti e licenze"
+        override val sourcesOnline = "Voci online: la lettura ad alta voce di Microsoft Edge. L'interfaccia non è ufficiale e può smettere di funzionare in qualsiasi momento. Allora continua una voce offline."
+        override val sourcesDevice = "Voci sul dispositivo: il progetto Piper, tramite sherpa-onnx (k2-fsa) su GitHub. La libreria vocale contiene espeak-ng (GPL-3.0)."
+        override val sourcesPhone = "Voci del telefono: il motore di sintesi vocale installato sul tuo telefono."
         override val neuralUnpacking = "Estrazione in corso …"
         override fun neuralCancel(name: String) = "Interrompi il download di $name"
         override fun neuralDelete(name: String) = "Elimina $name"
-        override val neuralFailed = "Il download non è riuscito. Controlla la connessione e tocca di nuovo Scarica."
-        override val neuralSource = "Le voci vengono dal progetto Piper, tramite sherpa-onnx (k2-fsa) su GitHub. Ogni voce indica le sue registrazioni e la loro licenza."
-        override val googleInstallHint = "Servizi di sintesi vocale di Google offre voci offline gratuite e di alta qualità."
-        override val googleInstallAction = "Installa i Servizi di sintesi vocale di Google"
-        override val googleUseHint = "I Servizi di sintesi vocale di Google sono già installati. Le loro voci offline spesso suonano più naturali."
-        override val googleUseAction = "Usa Google"
     }
 }
 

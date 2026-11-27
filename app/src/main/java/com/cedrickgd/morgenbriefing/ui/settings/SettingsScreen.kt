@@ -318,6 +318,7 @@ fun SettingsScreen(
         onVoice = viewModel::setVoice,
         onRate = viewModel::setListenRate,
         onPitch = viewModel::setListenPitch,
+        onOfflineOnly = viewModel::setListenOfflineOnly,
     )
 
     val current = settings

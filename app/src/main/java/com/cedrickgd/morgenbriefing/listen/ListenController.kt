@@ -9,6 +9,7 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -28,6 +29,7 @@ import com.cedrickgd.morgenbriefing.data.model.VoicePreference
 import com.cedrickgd.morgenbriefing.domain.ItemEdition
 import com.cedrickgd.morgenbriefing.i18n.AppLanguage
 import com.cedrickgd.morgenbriefing.i18n.ListenStrings
+import com.cedrickgd.morgenbriefing.perf.DeviceTier
 import com.cedrickgd.morgenbriefing.util.attempt
 import com.cedrickgd.morgenbriefing.util.findActivity
 import kotlinx.coroutines.CoroutineScope
@@ -91,6 +93,13 @@ data class ListenState(
     val voiceLanguage: String = NewsEdition.GERMANY.language,
     /** The speech rate of the settings (the mini player's speed chip shows and cycles it). */
     val rate: Float = ListenSettings.DEFAULT_RATE,
+    /** The kind of voice that reads; null while nothing is loaded. */
+    val voiceKind: VoiceKind? = null,
+    /**
+     * An online voice should read, but there is no connection or the service did not answer: an
+     * offline voice reads instead (the mini player says so quietly).
+     */
+    val onlineMissed: Boolean = false,
 ) {
     /** Something is loaded: reading, preparing or paused. */
     val active: Boolean get() = speaking || paused
@@ -117,6 +126,10 @@ data class ListenVoices(
     val loaded: Boolean = false,
     /** The voice whose sample plays right now ([AUTO_VOICE] for "Automatisch"), or null. */
     val previewing: String? = null,
+    /** The voice whose last sample could not be played (an online voice without connection); cleared by the next sample. */
+    val previewFailed: String? = null,
+    /** Stored voices (ids) that did not load on this phone since the app started; another voice reads in their place. */
+    val broken: Set<String> = emptySet(),
 ) {
     companion object {
         /** [previewing] for the sample of the automatic choice. */
@@ -125,8 +138,10 @@ data class ListenVoices(
 }
 
 /**
- * "Zuhören" (Vorlesen): reads headline, lead, body and sources of an article with Android
- * TextToSpeech in chunks below `getMaxSpeechInputLength()`. The voice speaks the language of the
+ * "Zuhören" (Vorlesen): reads headline, lead, body and sources of an article, in parts below
+ * `getMaxSpeechInputLength()`, with one of three kinds of voice ([VoiceRoutes]): an online voice
+ * while there is a connection, a voice stored on the phone, or Android TextToSpeech. When one
+ * fails mid-article, the next one continues at the same sentence. The voice speaks the language of the
  * article's own edition ([ItemEdition] – Washington local news in English while the main
  * edition is German; the device language if there is no such voice), see [ListenLanguages].
  * One instance per process (`context.listen`), safe to call from any thread (everything runs on
@@ -141,7 +156,7 @@ data class ListenVoices(
  * * Audio focus: any loss pauses; a short one (call, navigation prompt) resumes by itself.
  * * Headphones unplugged or the app sent to the background (screen still on) → pause; with the
  *   screen simply turned off it keeps reading.
- * * [pauseOrResume] restarts the interrupted sentence group, not the whole article.
+ * * [pauseOrResume] restarts the interrupted sentence, not the whole article.
  *
  * @param onPlay told of every article that starts reading (it counts as read).
  */
@@ -233,17 +248,28 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
     private var pendingPreview: PreviewRequest? = null
     private var previewCount = 0
 
-    /** Natural voices on the phone (downloaded in the settings); null in tests without the app. */
-    private val neuralVoices: NeuralVoices? get() = (app as? MorgenbriefingApp)?.container?.neuralVoices
+    private val container get() = (app as? MorgenbriefingApp)?.container
 
-    /** Plays natural voices; created on the first reading with one ([NeuralRuntime] loaded). */
+    /** Voices stored on the phone (bundled or downloaded in the settings); null in tests without the app. */
+    private val neuralVoices: NeuralVoices? get() = container?.neuralVoices
+
+    /** Plays online voices and the ones stored on the phone; created on the first reading with one. */
     private var neuralSpeaker: NeuralSpeaker? = null
 
-    /** The current reading speaks with a natural voice (not the engine). */
+    /** Talks to the online voices; created on the first reading with one. */
+    private val edgeClient: EdgeClient? by lazy { container?.http?.let { EdgeClient(it) } }
+
+    /** The current reading speaks through [neuralSpeaker] (online or stored voice), not the engine. */
     private var neuralActive = false
 
-    /** Natural voices that failed to load in this process: their language reads with the engine. */
+    /** The voice the current reading was started with. */
+    private var activeRoute: VoiceRoute? = null
+
+    /** Stored voices that failed to load in this process: their language reads with another voice. */
     private val brokenNeural = mutableSetOf<String>()
+
+    /** The online service failed: until then (`elapsedRealtime`) readings start offline. */
+    private var onlineDownUntil = 0L
 
     private val neuralListener = object : NeuralSpeaker.Listener {
         override fun onPartStart(token: Int, index: Int) {
@@ -263,8 +289,8 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
             }
         }
 
-        override fun onFailed(token: Int, index: Int) {
-            main.post { onNeuralFailed(token, index) }
+        override fun onFailed(token: Int, index: Int, start: Int, unavailable: Boolean) {
+            main.post { onNeuralFailed(token, index, start) }
         }
     }
 
@@ -392,7 +418,7 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
             title = item.headline.trim().ifEmpty { ListenStrings.of(uiLanguage).articleFallback },
             articleKey = key,
             articleUrl = item.url,
-            preparing = engine != Engine.READY || neuralPick() != null,
+            preparing = engine != Engine.READY || plan().first.kind != VoiceKind.PHONE,
             onlineVoiceOnly = voiceOnlineOnly,
             estimatedSeconds = next.estimatedSeconds,
             voiceLanguage = spoken.language,
@@ -470,13 +496,23 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
      */
     fun preview(language: String, voiceName: String?, rate: Float, pitch: Float) = onMain {
         if (mutableState.value.speaking) pause(keepFocus = false)
-        mutableVoices.update { it.copy(previewing = voiceName ?: ListenVoices.AUTO_VOICE) }
-        val neural = NeuralVoiceIds.idOf(voiceName)
-        if (neural != null) {
+        val key = voiceName ?: ListenVoices.AUTO_VOICE
+        mutableVoices.update { it.copy(previewing = key, previewFailed = null) }
+        val code = language.lowercase(Locale.ROOT)
+        val sampleEdition = ListenLanguages.voiceEdition(edition, code, edition)
+        // The sample plays what a reading with this choice would: the chosen voice, or what "Automatisch" picks now.
+        val plan = VoiceRoutes.plan(code, listen.withVoice(code, voiceName), means(), sampleEdition.country)
+        val route = plan.first
+        // An online voice asked for by name is never replaced by another one: its sample fails, visibly.
+        if (OnlineVoiceIds.nameOf(voiceName) != null && route.kind != VoiceKind.ONLINE) {
             pendingPreview = null
-            return@onMain previewNeural(language.lowercase(Locale.ROOT), neural, rate, pitch)
+            return@onMain previewFailed(key)
         }
-        pendingPreview = PreviewRequest(language.lowercase(Locale.ROOT), voiceName, rate, pitch)
+        if (route !is VoiceRoute.Phone) {
+            pendingPreview = null
+            return@onMain previewNeural(sampleEdition, route, key, rate, pitch)
+        }
+        pendingPreview = PreviewRequest(code, route.voiceName, rate, pitch)
         when (engine) {
             Engine.READY -> runPreview()
             Engine.STARTING -> Unit // onEngineInit plays it.
@@ -548,13 +584,19 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         }
         registerNoisy()
         observeAppLifecycle()
-        // A natural voice needs no engine.
-        if (neuralPick() != null) return speakFrom(position)
+        // Online voices and the ones stored on the phone need no engine.
+        if (plan().first.kind != VoiceKind.PHONE) return speakFrom(position, resumeOffset())
         when (engine) {
-            Engine.READY -> speakFrom(position)
+            Engine.READY -> speakFrom(position, resumeOffset())
             Engine.STARTING -> Unit // onEngineInit continues.
             Engine.OFF -> startEngine()
         }
+    }
+
+    /** Where a paused reading goes on: the start of the sentence it was in (0 for a fresh part). */
+    private fun resumeOffset(): Int {
+        val text = script?.parts?.getOrNull(position)?.text ?: return 0
+        return sentenceStartBefore(text, rangeOffset)
     }
 
     private fun resume() {
@@ -564,7 +606,9 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         }
         resumeOnFocusGain = false
         session++
-        mutableState.update { it.copy(speaking = true, paused = false, preparing = engine != Engine.READY, issue = null) }
+        mutableState.update {
+            it.copy(speaking = true, paused = false, preparing = engine != Engine.READY || plan().first.kind != VoiceKind.PHONE, issue = null)
+        }
         begin()
     }
 
@@ -605,8 +649,12 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
     private fun speakFrom(index: Int, charOffset: Int = 0) {
         val current = script ?: return
         if (index > current.lastIndex) return finish()
-        neuralPick()?.let { (voice, files) -> return speakNeural(current, index, charOffset, voice, files) }
+        val plan = plan()
+        val route = plan.first
+        sourceOf(route)?.let { source -> return speakNeural(current, index, charOffset, route, source, plan.onlineMissed) }
         neuralActive = false
+        activeRoute = route
+        mutableState.update { it.copy(voiceKind = VoiceKind.PHONE, onlineMissed = plan.onlineMissed) }
         val engineTts = tts ?: return startEngine()
         if (!ensureVoice(engineTts)) return
         val first = current.parts[index].text
@@ -630,30 +678,37 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         mutableState.update { it.copy(preparing = false, progress = current.progressAt(index, offsetChars)) }
     }
 
-    /**
-     * The natural voice chosen for the language being read, when it is installed and the speech
-     * library loads; null reads with the engine (also for a voice that failed before).
-     */
-    private fun neuralPick(): Pair<NeuralVoice, NeuralVoiceFiles>? {
-        val id = NeuralVoiceIds.idOf(listen.voiceFor(voiceEdition.language)) ?: return null
-        if (id in brokenNeural) return null
-        val voice = NeuralVoiceCatalog.byId(id) ?: return null
-        val files = neuralVoices?.files(id) ?: return null
-        return speakerOrNull()?.let { voice to files }
+    /** What the phone can read with at this moment ([VoiceRoutes]). */
+    private fun means(): VoiceMeans = VoiceMeans(
+        online = SystemClock.elapsedRealtime() >= onlineDownUntil && container?.network?.isOnline() == true && edgeClient != null,
+        installed = neuralVoices?.state?.value?.installed.orEmpty(),
+        deviceVoices = NeuralRuntime.supported(app),
+        slowPhone = container?.performance?.hardwareTier == DeviceTier.LOW,
+        broken = brokenNeural,
+    )
+
+    /** Which voice reads the language of the current article, and what takes over when it fails. */
+    private fun plan(): VoicePlan = VoiceRoutes.plan(voiceEdition.language, listen, means(), voiceEdition.country)
+
+    /** How [NeuralSpeaker] opens the voice of [route]; null for the phone's engine. */
+    private fun sourceOf(route: VoiceRoute): SpeechSource? = when (route) {
+        is VoiceRoute.Online -> edgeClient?.let { client -> SpeechSource(OnlineVoiceIds.choice(route.voice.shortName)) { OnlineSynth(client, route.voice) } }
+        is VoiceRoute.Device -> SpeechSource(NeuralVoiceIds.choice(route.voice.id)) {
+            // Runs on the speaker's thread: the speech library loads on the first use of such a voice.
+            val files = neuralVoices?.files(route.voice.id) ?: throw IllegalStateException("${route.voice.id} is not on the phone")
+            NeuralRuntime.engine(app)?.open(route.voice, files) ?: throw IllegalStateException("The speech library does not load")
+        }
+        is VoiceRoute.Phone -> null
     }
 
-    private fun speakerOrNull(): NeuralSpeaker? {
-        neuralSpeaker?.let { return it }
-        val engine = NeuralRuntime.engine ?: return null
-        return NeuralSpeaker(engine, neuralListener).also { neuralSpeaker = it }
-    }
+    private fun speaker(): NeuralSpeaker = neuralSpeaker ?: NeuralSpeaker(neuralListener).also { neuralSpeaker = it }
 
-    /** [speakFrom] with a natural voice: the same parts and offsets, played by [NeuralSpeaker]. */
-    private fun speakNeural(current: ListenScript, index: Int, charOffset: Int, voice: NeuralVoice, files: NeuralVoiceFiles) {
-        val speaker = speakerOrNull() ?: return
+    /** [speakFrom] with an online or stored voice: the same parts and offsets, played by [NeuralSpeaker]. */
+    private fun speakNeural(current: ListenScript, index: Int, charOffset: Int, route: VoiceRoute, source: SpeechSource, onlineMissed: Boolean) {
         // The engine may still say a sample: one voice at a time.
         tts?.stop()
         neuralActive = true
+        activeRoute = route
         val first = current.parts[index].text
         offsetIndex = index
         offsetChars = charOffset.takeIf { it in 1 until first.length } ?: 0
@@ -664,22 +719,40 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         }
         voiceOnlineOnly = false
         // Stays "preparing" until the first sentence sounds (onPartStart).
-        mutableState.update { it.copy(onlineVoiceOnly = false, progress = current.progressAt(index, offsetChars)) }
-        speaker.speak(session, voice, files, parts, index, listen.rate, listen.pitch)
+        mutableState.update {
+            it.copy(
+                onlineVoiceOnly = false,
+                voiceKind = route.kind,
+                onlineMissed = onlineMissed,
+                preparing = true,
+                progress = current.progressAt(index, offsetChars),
+            )
+        }
+        speaker().speak(session, source, parts, index, listen.rate, listen.pitch)
     }
 
-    /** A natural voice did not load or play: remember it and read on with the engine where the reading is. */
-    private fun onNeuralFailed(token: Int, index: Int) {
+    /**
+     * An online or stored voice did not load, answer or play: remember it (the service for a
+     * minute, a stored voice for this process) and read on with the next voice from the sentence
+     * at [start] of part [index].
+     */
+    private fun onNeuralFailed(token: Int, index: Int, start: Int) {
         if (token < 0) {
-            if (token == -previewCount) onPreviewDone()
+            if (token == -previewCount) previewFailed(mutableVoices.value.previewing)
             return
         }
         if (token != session || !neuralActive) return
-        NeuralVoiceIds.idOf(listen.voiceFor(voiceEdition.language))?.let { brokenNeural += it }
-        Log.w(TAG, "Natural voice failed at part $index; reading on with the engine")
+        when (val failed = activeRoute) {
+            is VoiceRoute.Online -> onlineDownUntil = SystemClock.elapsedRealtime() + ONLINE_PAUSE_MS
+            is VoiceRoute.Device -> markBroken(failed.voice.id)
+            else -> Unit
+        }
+        Log.w(TAG, "The ${activeRoute?.kind} voice failed at part $index; reading on with the next one")
         neuralActive = false
         session++
-        if (mutableState.value.speaking && script != null) speakFrom(if (index >= 0) index else position)
+        if (!mutableState.value.speaking || script == null) return
+        // [start] counts from the text handed to the speaker; a restarted part was handed over cut.
+        if (index >= 0) speakFrom(index, start + offsetOf(index)) else speakFrom(position, rangeOffset)
     }
 
     /** Silences whichever voice reads (engine or natural). */
@@ -744,7 +817,8 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         // restarts the sentence; a paused reading picks it up when it resumes (speakFrom → ensureVoice).
         val heard = engineLocale?.language?.takeIf { !neuralActive }?.let(VoiceLanguages::language) ?: voiceEdition.language
         val audible = old.rate != new.rate || old.pitch != new.pitch || old.language != new.language ||
-            old.voicePreference != new.voicePreference || old.voiceFor(heard) != new.voiceFor(heard)
+            old.voicePreference != new.voicePreference || old.voiceFor(heard) != new.voiceFor(heard) ||
+            old.offlineOnly != new.offlineOnly
         if (audible && mutableState.value.speaking && (neuralActive || engine == Engine.READY) && script != null) continueInNewVoice()
     }
 
@@ -760,7 +834,7 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
 
     /** Another engine was chosen: start it (continuing a reading where it is) or start it for the voice list. */
     private fun switchEngine() {
-        // A reading with a natural voice goes on; only the engine's voice list changes.
+        // A reading with an online or stored voice goes on; only the engine's voice list changes.
         val reading = mutableState.value.speaking && script != null && !neuralActive
         // A sample of the old engine's voice makes no sense in the new one.
         pendingPreview = null
@@ -1099,20 +1173,28 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         if (result == TextToSpeech.ERROR) onPreviewDone()
     }
 
-    /** "Probehören" of a natural voice: the sample sentence of [language], played by [NeuralSpeaker]. */
-    private fun previewNeural(language: String, id: String, rate: Float, pitch: Float) {
-        val voice = NeuralVoiceCatalog.byId(id)
-        val files = neuralVoices?.files(id)
-        val speaker = speakerOrNull()
-        if (voice == null || files == null || speaker == null || !audioFocus.request()) {
-            onPreviewDone()
-            return
-        }
+    /** "Probehören" of an online or stored voice: the sample sentence of the language, played by [NeuralSpeaker]. */
+    private fun previewNeural(sampleEdition: NewsEdition, route: VoiceRoute, key: String, rate: Float, pitch: Float) {
+        val source = sourceOf(route)
+        // Someone else holds the audio (a call): no sample now, and nothing wrong with the voice.
+        if (source == null || !audioFocus.request()) return onPreviewDone()
         main.removeCallbacks(releaseEngineTask)
         tts?.stop()
-        val sampleEdition = ListenLanguages.voiceEdition(edition, language, edition)
         val text = ListenStrings.of(ListenLanguages.scriptLanguage(uiLanguage, sampleEdition)).sampleSentence
-        speaker.speak(-(++previewCount), voice, files, listOf(SpeechPart(text)), 0, rate, pitch)
+        speaker().speak(-(++previewCount), source, listOf(SpeechPart(text)), 0, rate, pitch)
+    }
+
+    /** The sample of the voice [key] could not be played: the settings say so next to it. */
+    private fun previewFailed(key: String?) {
+        onPreviewDone()
+        // A stored voice whose sample fails does not load at all: readings skip it too.
+        NeuralVoiceIds.idOf(key)?.let(::markBroken)
+        mutableVoices.update { it.copy(previewFailed = key) }
+    }
+
+    private fun markBroken(id: String) {
+        brokenNeural += id
+        mutableVoices.update { it.copy(broken = brokenNeural.toSet()) }
     }
 
     /**
@@ -1138,7 +1220,10 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
     /** Removes a natural voice; a language that read with it goes back to "Automatisch". */
     fun deleteNeural(voice: NeuralVoice) {
         neuralVoices?.delete(voice.id)
-        onMain { brokenNeural -= voice.id }
+        onMain {
+            brokenNeural -= voice.id
+            mutableVoices.update { it.copy(broken = brokenNeural.toSet()) }
+        }
         val repository = (app as? MorgenbriefingApp)?.container?.settings ?: return
         scope.launch {
             attempt {
@@ -1242,6 +1327,9 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
 
         /** Shut the engine down after this long without reading. */
         const val IDLE_RELEASE_MS = 60_000L
+
+        /** After the online service failed, readings start offline for this long. */
+        const val ONLINE_PAUSE_MS = 60_000L
 
         /** A healthy engine starts in well under a second; some cold starts take a few. */
         const val INIT_TIMEOUT_MS = 10_000L

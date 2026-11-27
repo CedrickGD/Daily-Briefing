@@ -335,6 +335,8 @@ internal fun statusLine(state: ListenState, strings: ListenStrings): String {
         state.preparing -> strings.statusPreparing
         state.paused -> strings.statusPaused
         state.onlineVoiceOnly -> "${strings.statusReading} · ${strings.statusOnlineVoice}"
+        // An online voice should read, an offline one does: said quietly, nothing to tap.
+        state.onlineMissed -> "${strings.statusReading} · ${strings.statusOfflineVoice}"
         else -> strings.statusReading
     }
     // The estimate is for normal speed: at 1,5× the rest takes two thirds of the time.
