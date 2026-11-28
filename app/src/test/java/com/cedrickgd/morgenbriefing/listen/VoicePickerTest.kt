@@ -74,8 +74,11 @@ class VoicePickerTest {
         val deleted = build(language = "en", settings = ListenSettings().withVoice("en", "neural:$norman"), state = stored(setOf(thorsten)))
         assertEquals(PickerVoice.Auto, deleted.selected)
         assertTrue(deleted.chosenMissing)
-        // A voice an earlier version offered.
-        assertTrue(build(settings = ListenSettings().withVoice("de", "neural:de_DE-kerstin-low")).chosenMissing)
+        // A voice an earlier version offered falls back to automatic without a warning.
+        val retired = build(settings = ListenSettings().withVoice("de", "neural:de_DE-kerstin-low"))
+        assertEquals(PickerVoice.Auto, retired.selected)
+        assertFalse(retired.chosenMissing)
+        assertFalse(build(settings = ListenSettings().withVoice("de", "neural:de_DE-thorsten-medium")).chosenMissing)
         assertTrue(build(settings = ListenSettings().withVoice("de", "de-de-x-gone-local")).chosenMissing)
     }
 

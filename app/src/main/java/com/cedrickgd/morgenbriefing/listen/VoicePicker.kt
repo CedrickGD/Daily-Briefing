@@ -100,6 +100,8 @@ internal object VoicePicker {
         }
         // An online voice that "Nur offline" hides is not gone: it comes back with the switch.
         val hidden = settings.offlineOnly && OnlineVoiceCatalog.find(language, OnlineVoiceIds.nameOf(key)) != null
+        // A voice an earlier version offered and this one dropped (Kerstin, Thorsten medium): "Automatisch" takes over quietly.
+        val retired = NeuralVoiceIds.idOf(key)?.let { id -> NeuralVoiceCatalog.forLanguage(language).none { it.id == id } } == true
         val plan = VoiceRoutes.plan(language, settings, means, country)
         val reading = plan.first
         fun phoneEntry(route: VoiceRoute): PickerVoice.Phone? = (route as? VoiceRoute.Phone)?.let {
@@ -113,7 +115,7 @@ internal object VoicePicker {
             phone = nearby,
             phoneElsewhere = elsewhere,
             selected = chosen ?: PickerVoice.Auto,
-            chosenMissing = key != null && chosen == null && !hidden,
+            chosenMissing = key != null && chosen == null && !hidden && !retired,
             reading = reading,
             readingPhone = phoneEntry(reading),
             auto = auto,

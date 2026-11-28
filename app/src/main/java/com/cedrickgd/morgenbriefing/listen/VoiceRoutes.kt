@@ -67,7 +67,10 @@ data class VoiceMeans(
  */
 internal object VoiceRoutes {
     fun plan(language: String, settings: ListenSettings, means: VoiceMeans, country: String? = null): VoicePlan {
-        val stored = settings.voiceFor(language)
+        // A voice an earlier version offered and this one dropped counts as no choice: "Automatisch" reads.
+        val stored = settings.voiceFor(language)?.takeUnless { key ->
+            NeuralVoiceIds.idOf(key)?.let { id -> NeuralVoiceCatalog.forLanguage(language).none { it.id == id } } == true
+        }
         val gender = settings.voicePreference.gender
         val onlineName = OnlineVoiceIds.nameOf(stored)
         val deviceId = NeuralVoiceIds.idOf(stored)

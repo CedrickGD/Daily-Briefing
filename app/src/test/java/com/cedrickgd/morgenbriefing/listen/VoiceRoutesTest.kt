@@ -95,6 +95,15 @@ class VoiceRoutesTest {
     }
 
     @Test
+    fun `a stored voice an earlier version offered reads like automatic`() {
+        for (gone in listOf("de_DE-kerstin-low", "de_DE-thorsten-medium")) {
+            val settings = ListenSettings().withVoice("de", NeuralVoiceIds.choice(gone))
+            assertEquals(listOf("de-DE-TanjaNeural", thorsten, "phone"), names(VoiceRoutes.plan("de", settings, means(), "DE")))
+            assertEquals(listOf("de-DE-TanjaNeural", "phone"), names(VoiceRoutes.plan("de", settings, means(slow = true), "DE")))
+        }
+    }
+
+    @Test
     fun `a chosen voice of the phone reads alone`() {
         val settings = ListenSettings().withVoice("de", "de-de-x-deb-local")
         val plan = VoiceRoutes.plan("de", settings, means(), "DE")
