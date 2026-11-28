@@ -16,7 +16,8 @@ import org.junit.Test
 class TopicSourcesMixTest {
 
     private val catalogue = FeedCatalog.entries.associateBy { it.source.id }
-    private val germany = AppSettings(edition = NewsEdition.GERMANY)
+    // English feeds are opt-in since 3.6.1; these tests read them switched on.
+    private val germany = AppSettings(edition = NewsEdition.GERMANY, englishSources = true)
     private val austria = NewsEdition("AT", "de")
     private val switzerland = NewsEdition("CH", "de")
     private val usaInGerman = NewsEdition("US", "de")
@@ -53,6 +54,7 @@ class TopicSourcesMixTest {
         assertEquals(listOf("techcrunch-ai", "verge", "wired"), tech.filter(::isEnglish).map { it.id })
         assertTrue(tech.all { it.topicId == "ki" })
         assertTrue(feeds("ki", germany.copy(englishSources = false)).none(::isEnglish))
+        assertTrue(feeds("ki", AppSettings(edition = NewsEdition.GERMANY)).none(::isEnglish))
         // A sub-topic takes its own English feeds: The Verge's AI desk for the AI news.
         assertEquals(listOf("verge-ai"), feeds("ki/ki", germany).filter(::isEnglish).map { it.id })
         // Every mixed feed has its switch like any source of the topic.

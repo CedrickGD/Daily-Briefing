@@ -308,9 +308,11 @@ class TopicSourcesTest {
     }
 
     @Test
-    fun `a followed search reads like the search screen - exact ticker, English editions too`() {
+    fun `a followed search reads like the search screen - exact ticker, English editions when switched on`() {
         val slv = Topic("custom:slv", "SLV ETF", "🔎", 0xFF2F6FDE, custom = true, query = "SLV ETF")
-        val settings = germany.copy(customTopics = listOf(slv))
+        // English editions only with "Englischsprachige Quellen", which is off unless switched on.
+        assertTrue(TopicSources.extraEditions("custom:slv", germany.copy(customTopics = listOf(slv))).isEmpty())
+        val settings = germany.copy(customTopics = listOf(slv), englishSources = true)
         // The settings list the search once; the English editions come along with it.
         val main = TopicSources.resolve("custom:slv", settings).single()
         val extra = TopicSources.extraEditions("custom:slv", settings)

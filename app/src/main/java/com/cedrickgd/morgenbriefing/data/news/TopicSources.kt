@@ -310,7 +310,7 @@ object TopicSources {
      */
     fun extraEditions(topicId: String, settings: AppSettings, blocked: Collection<String> = KnownWalls.DOMAINS): List<FeedSource> {
         if (!Topics.isCustomId(topicId) || googleNewsId(topicId, settings.edition) in settings.disabledFeeds) return emptyList()
-        return GoogleNews.searchEditions(settings.edition, allLanguages = true)
+        return GoogleNews.searchEditions(settings.edition, allLanguages = settings.englishSources)
             .filter { it != settings.edition }
             .mapNotNull { edition -> customSearch(topicId, settings, blocked, edition) }
     }

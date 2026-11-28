@@ -217,28 +217,29 @@ class SettingsPersistenceTest {
     }
 
     @Test
-    fun `sources from abroad and in English are on for a fresh install and for one from before 3_6`() = runBlocking {
-        assertEquals(true to true, repository.current().let { it.internationalSources to it.englishSources })
-        // Version 3.5 stored its settings without either key.
+    fun `sources from abroad are on and English ones off, also for an install from before 3_6_1`() = runBlocking {
+        assertEquals(true to false, repository.current().let { it.internationalSources to it.englishSources })
+        // Version 3.5 stored its settings without either key; 3.6.0 stored "english_sources" = true with any change.
         store.edit { prefs ->
             prefs[booleanPreferencesKey("readable_only")] = false
             prefs[booleanPreferencesKey("onboarding_done")] = true
+            prefs[booleanPreferencesKey("english_sources")] = true
         }
         val read = repository.current()
-        assertEquals(true to true, read.internationalSources to read.englishSources)
+        assertEquals(true to false, read.internationalSources to read.englishSources)
         assertEquals(false, read.readableOnly)
     }
 
     @Test
-    fun `switching the sources from abroad and in English off is stored and leaves the rest alone`() = runBlocking {
+    fun `switching sources from abroad off and English ones on is stored and leaves the rest alone`() = runBlocking {
         repository.update { it.copy(themeMode = ThemeMode.LIGHT, onboardingDone = true, followed = listOf("ki")) }
         val before = repository.current()
         repository.update { it.copy(internationalSources = false) }
         assertEquals(before.copy(internationalSources = false), repository.current())
-        repository.update { it.copy(englishSources = false) }
-        assertEquals(before.copy(internationalSources = false, englishSources = false), repository.current())
+        repository.update { it.copy(englishSources = true) }
+        assertEquals(before.copy(internationalSources = false, englishSources = true), repository.current())
         repository.update { it.copy(internationalSources = true) }
-        assertEquals(before.copy(englishSources = false), repository.current())
+        assertEquals(before.copy(englishSources = true), repository.current())
     }
 
     @Test

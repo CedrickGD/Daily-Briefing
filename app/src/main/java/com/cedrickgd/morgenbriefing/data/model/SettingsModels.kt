@@ -224,8 +224,11 @@ data class AppSettings(
      * ([com.cedrickgd.morgenbriefing.data.news.TopicSources.mixes]), fewer than the edition's own.
      */
     val internationalSources: Boolean = true,
-    /** "Englischsprachige Quellen": a few English feeds join those topics too, fewer than the ones in the edition's language. */
-    val englishSources: Boolean = true,
+    /**
+     * "Englischsprachige Quellen": a few English feeds join those topics too, fewer than the ones in the
+     * edition's language, and followed searches also read the US and UK editions. Off unless switched on.
+     */
+    val englishSources: Boolean = false,
     /**
      * "Gelesene Artikel ausblenden": stories the user read leave the news lists – when a list is
      * built anew (start, refresh, another tab), never under the finger. Off: they show, calmer.

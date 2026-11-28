@@ -410,7 +410,7 @@ class NewsRepositoryPagingTest {
     @Test
     fun `a followed search reads the English editions too, without their noise`() = runTest {
         val followed = Topic("custom:btc", "BTC", "🔎", 0xFF2F6FDE, custom = true, query = "BTC")
-        val germany = AppSettings(edition = NewsEdition.GERMANY, customTopics = listOf(followed), followed = listOf(followed.id))
+        val germany = AppSettings(edition = NewsEdition.GERMANY, customTopics = listOf(followed), followed = listOf(followed.id), englishSources = true)
         repository.refresh(listOf(followed.id), germany)
         val news = repository.state.value.topics.getValue(followed.id)
         assertEquals(listOf("gn:custom:btc@DE:de", "gn:custom:btc@US:en", "gn:custom:btc@GB:en"), news.sources.map { it.sourceId })

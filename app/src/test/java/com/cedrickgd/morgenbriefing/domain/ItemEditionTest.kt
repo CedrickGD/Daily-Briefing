@@ -52,7 +52,7 @@ class ItemEditionTest {
 
     @Test
     fun `feeds mixed into a German reader's topics keep their own language`() {
-        val tech = TopicSources.resolve("ki", german).map { it.id }
+        val tech = TopicSources.resolve("ki", german.copy(englishSources = true)).map { it.id }
         assertEquals(true, "verge" in tech && "derstandard-web" in tech)
         // English feeds read as English (Zuhören, hyphenation), whatever edition the reader has.
         assertEquals("en", ItemEdition.languageOf(item("verge", "ki")))

@@ -368,7 +368,8 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
         val INTERNATIONAL_SOURCES = booleanPreferencesKey("international_sources")
 
         /** "Englischsprachige Quellen" (since 3.6); missing (older installs) = on, like a new install. */
-        val ENGLISH_SOURCES = booleanPreferencesKey("english_sources")
+        // Since 3.6.1 off by default: a new key, so the "on" every earlier version stored with any change is not read.
+        val ENGLISH_SOURCES = booleanPreferencesKey("english_sources_opt_in")
 
         /** "Gelesene Artikel ausblenden"; missing (older installs) = off. */
         val HIDE_READ = booleanPreferencesKey("hide_read")
