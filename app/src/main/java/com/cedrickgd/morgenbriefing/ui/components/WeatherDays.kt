@@ -23,6 +23,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -66,13 +69,25 @@ internal fun daySpoken(row: DayRow, lang: AppLanguage): String {
 /**
  * The days ahead as a list: the weekday, the weather, the chance of rain where there is one, and
  * the day's lowest and highest temperature on either side of a bar. All bars share one scale, so
- * a glance down the list shows which day is the warm one. Columns line up: every text has the
- * width of the widest of its kind. Each row is one item for a screen reader.
+ * a glance down the list shows which day is the warm one; the bar takes the colours of its
+ * temperatures (cold blue to warm amber, the same degree always the same colour), and today's
+ * bar carries a dot for the temperature [now]. Columns line up: every text has the width of the
+ * widest of its kind. Each row is one item for a screen reader.
  */
 @Composable
-fun DayList(rows: List<DayRow>, modifier: Modifier = Modifier) {
+fun DayList(rows: List<DayRow>, modifier: Modifier = Modifier, now: Double? = null) {
     if (rows.isEmpty()) return
     val colors = MaterialTheme.colorScheme
+    val dark = colors.background.luminance() < 0.5f
+    val scaleLow = remember(rows) { rows.minOf { it.minTemp } }
+    val scaleHigh = remember(rows) { rows.maxOf { it.maxTemp } }
+    // The scale's colours, sampled along the track: a bar shows the stretch of them its day covers.
+    val scaleColors = remember(scaleLow, scaleHigh, dark) {
+        List(7) { i ->
+            val t = scaleLow + (scaleHigh - scaleLow) * i / 6.0
+            Color(WeatherGauges.tempArgb(t, dark))
+        }
+    }
     val typography = MaterialTheme.typography
     val language = LocalAppLanguage.current
     val density = LocalDensity.current
@@ -96,6 +111,7 @@ fun DayList(rows: List<DayRow>, modifier: Modifier = Modifier) {
         if (anyRain) widest(listOf(Fmt.percent(100, language).keepUnits()), rainStyle) + dropSize + 2.dp else 0.dp
     }
     val emojiWidth = with(density) { 26.sp.toDp() }
+    val symbolSize = with(density) { 22.sp.toDp() }
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val fixed = dayWidth + 10.dp + emojiWidth + (if (anyRain) 6.dp + rainWidth else 0.dp) + 12.dp + tempWidth * 2
@@ -119,7 +135,7 @@ fun DayList(rows: List<DayRow>, modifier: Modifier = Modifier) {
                     )
                     Spacer(Modifier.width(10.dp))
                     Box(Modifier.width(emojiWidth), contentAlignment = Alignment.Center) {
-                        Emoji(Condition.fromCode(row.code).emoji(true), size = 18.sp)
+                        WeatherSymbol(Condition.fromCode(row.code), isDay = true, size = symbolSize)
                     }
                     if (anyRain) {
                         Spacer(Modifier.width(6.dp))
@@ -144,22 +160,34 @@ fun DayList(rows: List<DayRow>, modifier: Modifier = Modifier) {
                     )
                     if (showBar) {
                         val track = colors.onSurface.copy(alpha = 0.10f)
-                        val fill = colors.primary
+                        val halo = colors.surfaceContainerHighest
+                        val dot = colors.onSurface
+                        val nowAt = now?.takeIf { row.isToday }?.let { WeatherGauges.fraction(it, scaleLow, scaleHigh) }
                         Spacer(
                             Modifier
                                 .weight(1f)
                                 .height(40.dp)
                                 .drawBehind {
                                     val inset = 10.dp.toPx()
-                                    val thickness = 4.dp.toPx()
+                                    val thickness = 6.dp.toPx()
                                     val width = size.width - 2 * inset
                                     val top = (size.height - thickness) / 2f
                                     val corner = CornerRadius(thickness / 2f)
                                     drawRoundRect(track, Offset(inset, top), Size(width, thickness), corner)
                                     // A day whose range is tiny still shows as a dot of the bar's thickness.
-                                    val length = max((row.barEnd - row.barStart) * width, thickness * 1.5f)
+                                    val length = max((row.barEnd - row.barStart) * width, thickness)
                                     val start = (row.barStart * width).coerceAtMost(width - length)
-                                    drawRoundRect(fill, Offset(inset + start, top), Size(length, thickness), corner)
+                                    drawRoundRect(
+                                        brush = Brush.horizontalGradient(scaleColors, startX = inset, endX = inset + width),
+                                        topLeft = Offset(inset + start, top),
+                                        size = Size(length, thickness),
+                                        cornerRadius = corner,
+                                    )
+                                    if (nowAt != null) {
+                                        val center = Offset(inset + nowAt * width, size.height / 2f)
+                                        drawCircle(halo, radius = thickness / 2f + 2.5.dp.toPx(), center = center)
+                                        drawCircle(dot, radius = thickness / 2f + 0.5.dp.toPx(), center = center)
+                                    }
                                 },
                         )
                     } else {

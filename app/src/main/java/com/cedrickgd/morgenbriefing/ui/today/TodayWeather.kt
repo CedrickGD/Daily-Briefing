@@ -64,7 +64,7 @@ import com.cedrickgd.morgenbriefing.ui.brief.WeatherUi
 import com.cedrickgd.morgenbriefing.ui.components.ClothingRow
 import com.cedrickgd.morgenbriefing.ui.components.CountUpTemperature
 import com.cedrickgd.morgenbriefing.ui.components.DayList
-import com.cedrickgd.morgenbriefing.ui.components.FloatingEmoji
+import com.cedrickgd.morgenbriefing.ui.components.FloatingSymbol
 import com.cedrickgd.morgenbriefing.ui.components.HourStrip
 import com.cedrickgd.morgenbriefing.ui.components.WeatherDetailTiles
 import com.cedrickgd.morgenbriefing.ui.components.entrance
@@ -196,7 +196,7 @@ internal fun WeatherSummaryCard(
                 .padding(start = CardInset, end = 12.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FloatingEmoji(condition.emoji(current.isDay), size = (32f + 6f * hero).sp)
+            FloatingSymbol(condition, current.isDay, size = (40f + 10f * hero).dp)
             Spacer(Modifier.width(12.dp))
             CountUpTemperature(
                 target = current.temp,
@@ -214,7 +214,8 @@ internal fun WeatherSummaryCard(
                     text = place,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = colors.onSurface,
-                    maxLines = 1,
+                    // Narrow or with a large font the condition takes a second line instead of being cut off.
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 val line = if (expanded) heroLine else summary
@@ -306,7 +307,11 @@ private fun ExpandedWeather(
             }
             if (days.size >= 2) {
                 Hairline(edge)
-                DayList(days, edge.padding(vertical = 8.dp))
+                DayList(
+                    days,
+                    edge.padding(vertical = 8.dp),
+                    now = snapshot.home.current.temp.takeIf { outlook === places.first() },
+                )
             } else {
                 Spacer(Modifier.height(SectionGap - 6.dp))
             }

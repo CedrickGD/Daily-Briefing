@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,6 +86,32 @@ internal fun FloatingEmoji(emoji: String, modifier: Modifier = Modifier, size: T
                 translationY = eased * 3.dp.toPx()
                 rotationZ = eased * 2f
             },
+    )
+}
+
+/** The drawn weather symbol, bobbing gently like [FloatingEmoji] (static with reduced motion and light effects). */
+@Composable
+internal fun FloatingSymbol(condition: Condition, isDay: Boolean, size: Dp, modifier: Modifier = Modifier) {
+    val skip = motionDisabled() || !decorativeMotion()
+    val bob = if (skip) {
+        null
+    } else {
+        rememberInfiniteTransition(label = "symbol").animateFloat(
+            initialValue = -1f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(3_200, easing = LinearEasing), RepeatMode.Reverse),
+            label = "symbolBob",
+        )
+    }
+    WeatherSymbol(
+        condition = condition,
+        isDay = isDay,
+        size = size,
+        modifier = modifier.graphicsLayer {
+            val b = bob?.value ?: 0f
+            val eased = b * (1.5f - 0.5f * b * b)
+            translationY = eased * 2.dp.toPx()
+        },
     )
 }
 

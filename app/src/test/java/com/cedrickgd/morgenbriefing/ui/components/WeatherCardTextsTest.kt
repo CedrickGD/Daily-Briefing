@@ -98,14 +98,58 @@ class WeatherCardTextsTest {
             ComponentStrings.of(lang),
         )
 
+    private fun DetailTile?.words() = this?.let { Triple(it.kind, it.label, it.value) }
+
     @Test
     fun `the sun tile names the next turn of the sun`() {
-        assertEquals(DetailTile(DetailKind.SUNRISE, "Aufgang", "07:18"), sun("05:30", AppLanguage.DE))
-        assertEquals(DetailTile(DetailKind.SUNSET, "Untergang", "18:42"), sun("12:00", AppLanguage.DE))
+        assertEquals(Triple(DetailKind.SUNRISE, "Aufgang", "07:18"), sun("05:30", AppLanguage.DE).words())
+        assertEquals(Triple(DetailKind.SUNSET, "Untergang", "18:42"), sun("12:00", AppLanguage.DE).words())
         // After sunset: tomorrow's sunrise, never a sunset that is hours past.
-        assertEquals(DetailTile(DetailKind.SUNRISE, "Sunrise", "07:20"), sun("19:00", AppLanguage.EN))
-        assertEquals(DetailTile(DetailKind.SUNSET, "Tramonto", "18:42"), sun("12:00", AppLanguage.IT))
+        assertEquals(Triple(DetailKind.SUNRISE, "Sunrise", "07:20"), sun("19:00", AppLanguage.EN).words())
+        assertEquals(Triple(DetailKind.SUNSET, "Tramonto", "18:42"), sun("12:00", AppLanguage.IT).words())
         assertNull(sun("12:00", AppLanguage.EN, sunrise = "", sunset = "", tomorrow = ""))
+    }
+
+    @Test
+    fun `the sun's arc shows where it stands, and nothing while it is down`() {
+        // 07:18 to 18:42 is 11.4 hours; at 13:00 the sun has come exactly half of it.
+        val noon = sun("13:00", AppLanguage.DE)?.gauge as TileGauge.Sun
+        assertEquals(0.5f, noon.progress!!, 0.001f)
+        assertNull((sun("05:30", AppLanguage.DE)?.gauge as TileGauge.Sun).progress)
+        assertNull((sun("19:00", AppLanguage.DE)?.gauge as TileGauge.Sun).progress)
+    }
+
+    @Test
+    fun `felt says how far it is from measured, and the wind names its gusts only when they are stronger`() {
+        val tiles = detailTiles(foggy, AppLanguage.DE)
+        val feels = tiles.first { it.kind == DetailKind.FEELS }
+        // The fixture measures 9° and feels 8°.
+        assertEquals("1° kälter", feels.value)
+        val marks = feels.gauge as TileGauge.Feels
+        assertTrue(marks.felt < marks.measured)
+
+        val calm = foggy.copy(home = foggy.home.copy(current = foggy.home.current.copy(windKmh = 12.0, gustKmh = 12.0)))
+        assertNull(detailTiles(calm, AppLanguage.DE).first { it.kind == DetailKind.WIND }.note)
+        val gusty = foggy.copy(home = foggy.home.copy(current = foggy.home.current.copy(windKmh = 12.0, gustKmh = 31.6)))
+        val wind = detailTiles(gusty, AppLanguage.DE).first { it.kind == DetailKind.WIND }
+        assertEquals("Böen 32 km/h".keepUnits(), wind.note)
+        assertEquals("Wind, 12 km/h, Böen 32 km/h".keepUnits(), wind.spoken)
+    }
+
+    @Test
+    fun `the UV tile names its band in every language`() {
+        val clear = foggy.copy(
+            home = foggy.home.copy(
+                current = foggy.home.current.copy(visibilityM = 24_000.0),
+                days = listOf(DayOutlook("2026-10-06", 0, 6.0, 18.0, uvMax = 6.4)),
+            ),
+        )
+        assertEquals("hoch", detailTiles(clear, AppLanguage.DE).first { it.kind == DetailKind.UV }.note)
+        for (lang in AppLanguage.entries) {
+            assertEquals(5, ComponentStrings.of(lang).uvBands.size)
+            assertTrue(ComponentStrings.of(lang).uvBands.none { it.isBlank() || '—' in it })
+            for (d in listOf(-3, 0, 4)) assertFalse("$lang $d", '—' in ComponentStrings.of(lang).feelsDelta(d))
+        }
     }
 
     @Test
@@ -115,7 +159,7 @@ class WeatherCardTextsTest {
             listOf(DetailKind.FEELS, DetailKind.RAIN, DetailKind.WIND, DetailKind.HUMIDITY, DetailKind.VISIBILITY, DetailKind.SUNRISE),
             tiles.map { it.kind },
         )
-        assertEquals(listOf("8°", "0 %", "4 km/h", "97 %", "1,1 km", "07:18"), tiles.map { it.value })
+        assertEquals(listOf("1° kälter", "0 %", "4 km/h", "97 %", "1,1 km", "07:18"), tiles.map { it.value })
         assertEquals("Gefühlt", tiles.first().label)
     }
 

@@ -51,6 +51,11 @@ internal object CurveMath {
     fun smoothPath(xs: FloatArray, ys: FloatArray, tangents: FloatArray, path: Path = Path()): Path {
         if (xs.isEmpty()) return path
         path.moveTo(xs[0], ys[0])
+        return appendSmooth(xs, ys, tangents, path)
+    }
+
+    /** The same curve, continued from where [path] already stands (which must be the first point). */
+    fun appendSmooth(xs: FloatArray, ys: FloatArray, tangents: FloatArray, path: Path): Path {
         for (i in 0 until xs.size - 1) {
             val h = xs[i + 1] - xs[i]
             path.cubicTo(

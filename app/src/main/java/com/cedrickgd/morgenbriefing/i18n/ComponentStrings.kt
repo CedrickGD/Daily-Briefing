@@ -35,6 +35,12 @@ interface ComponentStrings {
     val sunsetLabel: String
     fun kmh(value: Int): String
     fun km(value: String): String
+    /** How the felt temperature compares with the measured one: "3° kälter", "2° wärmer", "wie gemessen". */
+    fun feelsDelta(degrees: Int): String
+    /** Under the wind: "Böen 32 km/h". */
+    fun gusts(value: Int): String
+    /** The WHO bands of the UV index, low to extreme (five words). */
+    val uvBands: List<String>
 
     // Clothing
     val clothingTitle: String
@@ -93,6 +99,13 @@ interface ComponentStrings {
         override val sunsetLabel = "Untergang"
         override fun kmh(value: Int) = "$value km/h"
         override fun km(value: String) = "$value km"
+        override fun feelsDelta(degrees: Int) = when {
+            degrees < 0 -> "${-degrees}° kälter"
+            degrees > 0 -> "$degrees° wärmer"
+            else -> "wie gemessen"
+        }
+        override fun gusts(value: Int) = "Böen $value km/h"
+        override val uvBands = listOf("niedrig", "mäßig", "hoch", "sehr hoch", "extrem")
         override val clothingTitle = "Anziehen"
         override val farewell = "Bis später"
         override val loadingBriefing = "Dein Briefing wird geladen"
@@ -130,6 +143,13 @@ interface ComponentStrings {
         override val sunsetLabel = "Sunset"
         override fun kmh(value: Int) = "$value km/h"
         override fun km(value: String) = "$value km"
+        override fun feelsDelta(degrees: Int) = when {
+            degrees < 0 -> "${-degrees}° colder"
+            degrees > 0 -> "$degrees° warmer"
+            else -> "as measured"
+        }
+        override fun gusts(value: Int) = "Gusts $value km/h"
+        override val uvBands = listOf("low", "moderate", "high", "very high", "extreme")
         override val clothingTitle = "What to wear"
         override val farewell = "See you later"
         override val loadingBriefing = "Loading your briefing"
@@ -166,6 +186,13 @@ interface ComponentStrings {
         override val sunsetLabel = "Coucher"
         override fun kmh(value: Int) = "$value km/h"
         override fun km(value: String) = "$value km"
+        override fun feelsDelta(degrees: Int) = when {
+            degrees < 0 -> "${-degrees}° de moins"
+            degrees > 0 -> "$degrees° de plus"
+            else -> "comme mesuré"
+        }
+        override fun gusts(value: Int) = "Rafales $value km/h"
+        override val uvBands = listOf("faible", "modéré", "élevé", "très élevé", "extrême")
         override val clothingTitle = "Quoi porter"
         override val farewell = "À plus tard"
         override val loadingBriefing = "Chargement de ton briefing"
@@ -202,6 +229,13 @@ interface ComponentStrings {
         override val sunsetLabel = "Atardecer"
         override fun kmh(value: Int) = "$value km/h"
         override fun km(value: String) = "$value km"
+        override fun feelsDelta(degrees: Int) = when {
+            degrees < 0 -> "${-degrees}° menos"
+            degrees > 0 -> "$degrees° más"
+            else -> "igual que la real"
+        }
+        override fun gusts(value: Int) = "Ráfagas $value km/h"
+        override val uvBands = listOf("bajo", "moderado", "alto", "muy alto", "extremo")
         override val clothingTitle = "Qué ponerse"
         override val farewell = "Hasta luego"
         override val loadingBriefing = "Cargando tu briefing"
@@ -238,6 +272,13 @@ interface ComponentStrings {
         override val sunsetLabel = "Tramonto"
         override fun kmh(value: Int) = "$value km/h"
         override fun km(value: String) = "$value km"
+        override fun feelsDelta(degrees: Int) = when {
+            degrees < 0 -> "${-degrees}° in meno"
+            degrees > 0 -> "$degrees° in più"
+            else -> "come misurata"
+        }
+        override fun gusts(value: Int) = "Raffiche $value km/h"
+        override val uvBands = listOf("basso", "moderato", "alto", "molto alto", "estremo")
         override val clothingTitle = "Cosa mettere"
         override val farewell = "A più tardi"
         override val loadingBriefing = "Caricamento del tuo briefing"

@@ -132,7 +132,7 @@ dem Entwurf, den der Besitzer gewählt hat):
 
 * **Kopf** direkt auf dem Himmel: Datums-Overline und der Gruß in Serif (headlineSmall). Keine
   Knöpfe mehr im Kopf – Suche und Themen sitzen in der Feed-Leiste.
-* **Wetter als eine Glaskarte** (26 dp Radius): zugeklappt Wetter-Emoji, große
+* **Wetter als eine Glaskarte** (26 dp Radius): zugeklappt Wettersymbol, große
   Serif-Temperatur, „Ort · Zustand“ und **eine** Zeile „min – max · Regen 60 % / trocken ·
   Kleidungstipp“, rechts ein Chevron. Antippen klappt sie weich auf (`animateContentSize`, Chevron
   dreht sich). Auf/zu bleibt über App-Starts erhalten.
@@ -143,40 +143,54 @@ dem Entwurf, den der Besitzer gewählt hat):
     Zwischen zwei Blöcken liegen 16 dp. Getrennt wird mit Haarlinien (Text-Blöcke) oder durch
     eigene Flächen (Kacheln), nie mit Overline + Absatz. Kein Fließtext in der Karte außer der
     einen Headline.
-  * **1. Hero.** Der Kopf der Karte wächst beim Aufklappen: Temperatur 36 → 48 sp, Emoji 32 →
-    38 sp. Unter „Ort · Zustand“ steht dann „↑ max ↓ min · gefühlt“ (Tageswerte am Zuhause-Ort).
+  * **Wettersymbole** sind gezeichnet (`WeatherSymbol`), keine Emoji: Sonne Amber, Mond blasses
+    Gold, Wolke neutral, Regen Blau, Schnee hell, Blitz Gelb. Im Hellmodus hat die Wolke eine
+    dunklere Fläche und eine feine Kontur, damit sie auf dem hellen Glas nicht verblasst. Nur die
+    Kleidungs-Chips behalten ihr Emoji.
+  * **1. Hero.** Der Kopf der Karte wächst beim Aufklappen: Temperatur 36 → 48 sp, Symbol 40 →
+    50 dp. Unter „Ort · Zustand“ steht dann „↑ max ↓ min · gefühlt“ (Tageswerte am Zuhause-Ort).
     Darunter schließt die **Serif-Headline des Tages** (18 sp, höchstens drei Zeilen) den Hero ab.
   * **2. Stundenleiste** (Schalter „Tagesverlauf“): die nächsten **24 Stunden ab jetzt** als eine
-    Reihe gleich breiter Spalten (mind. 52 dp, breiter bei großer Schrift), waagerecht zu wischen.
-    Je Spalte: Uhrzeit („17:00“, englisch „5 pm“), Wetter-Emoji, Temperatur, und nur bei Regen
-    ein Tropfen mit der Wahrscheinlichkeit (Regenblau; die Zeile entfällt ganz, wenn keine Stunde
-    Regen hat). Die Temperaturen sitzen auf **einer Linie**, die durch alle Spalten läuft (2 dp,
-    Akzent, Punkt je Stunde, kein Flächenverlauf): Leiste und Kurve sind ein Objekt. Die Linie
-    spannt mindestens 8° auf, ein gleichmäßiger Tag ist darum eine ruhige Linie mit einer Reihe
-    Zahlen und keine leere Fläche.
+    Reihe gleich breiter Spalten (mind. 52 dp, breiter bei großer Schrift; so breit, dass am
+    rechten Rand eine halbe Spalte steht), waagerecht zu wischen. Je Spalte: Uhrzeit („17:00“,
+    englisch „5 pm“), Symbol, darunter klein die Regenwahrscheinlichkeit in Regenblau (nur wenn
+    > 0; die Zeile entfällt ganz, wenn keine Stunde Regen hat), dann die Temperatur über ihrem
+    Punkt. Die Punkte liegen auf **einer weichen Kurve** (monotone Bezier, `CurveMath`, 2 dp
+    Akzent) mit einer dezenten Fläche darunter (Akzent 26 % → 0): Leiste und Kurve sind ein
+    Objekt. Die Kurve spannt mindestens 8° auf, ein gleichmäßiger Tag ist darum eine ruhige
+    Linie mit einer Reihe Zahlen und keine leere Fläche.
     **„Jetzt“** ist die erste Spalte: weiche Fläche dahinter, größerer Punkt, und sie zeigt den
     aktuellen Messwert (nie einen anderen als die große Temperatur). Der **Tageswechsel** ist eine
     senkrechte Haarlinie; die Mitternachtsspalte trägt statt der Uhrzeit den Wochentag in
     Akzentfarbe („Sa“).
-    Die Leiste reicht von Glaskante zu Glaskante, ihre erste Spalte beginnt auf der Textkante; an
-    beiden Rändern blendet sie über 16 dp aus. Sie rastet sanft auf ganze Spalten ein. Waagerechtes
-    Ziehen gehört ihr, auch an ihrem Anfang und Ende (kein Seitenwechsel, §3); senkrecht scrollt
-    die Seite. Für Screenreader ist jede Spalte ein Eintrag („18 Uhr 0°, Regen 30 Prozent,
+    Die Leiste bleibt im Innenmaß der Karte (16 dp vom Glas, wie alles andere), ihre erste Spalte
+    beginnt auf der Textkante; wo es weiterzuwischen gibt, blendet sie über 20 dp weich aus, nichts
+    läuft über den Rand. Sie rastet sanft auf ganze Spalten ein. Waagerechtes Ziehen gehört ihr,
+    auch an ihrem Anfang und Ende: sobald ein Zug mehr seitwärts als senkrecht geht, sehen Seite
+    und Pager ihn als verbraucht (kein Seitenwechsel, §3); senkrecht scrollt die Seite. Für Screenreader ist jede Spalte ein Eintrag („18 Uhr 0°, Regen 30 Prozent,
     bedeckt“). Keine Animation, also nichts, was „Animationen entfernen“ abschalten müsste.
     Liegen Zuhause- und Tagesort auseinander, stehen über der Leiste beide Ortsnamen als Tabs
     (48 dp hoch); Leiste und Tagesliste zeigen den gewählten Ort.
   * **3. Tagesliste** (gehört zum selben Schalter): heute und die fünf Tage danach, je Zeile
-    40 dp: Wochentag („Heute“ halbfett), Emoji, Regen in Regenblau (nur wenn > 0), Minimum,
-    **Spannenbalken**, Maximum. Alle Balken teilen eine Skala vom kältesten Minimum bis zum
-    wärmsten Maximum der Liste. Die Spalten fluchten (jede Textart so breit wie ihr breitester
+    40 dp: Wochentag („Heute“ halbfett), Symbol, Regen in Regenblau (nur wenn > 0), Minimum,
+    **Spannenbalken** (6 dp), Maximum. Alle Balken teilen eine Skala vom kältesten Minimum bis zum
+    wärmsten Maximum der Liste und tragen die Farben ihrer Temperaturen (`WeatherGauges`: Blau,
+    Türkis, Amber, Orange, Rot; derselbe Grad hat überall dieselbe Farbe, je Thema mit ≥ 3:1 zum
+    Glas). Der Balken von heute trägt einen Punkt für die aktuelle Temperatur. Die Spalten fluchten (jede Textart so breit wie ihr breitester
     Eintrag). Fehlt dem Balken der Platz (unter 40 dp: 320 dp Breite mit großer Schrift), entfällt
     er, die Zahlen bleiben.
   * **4. Kacheln:** ein Raster aus zwei Spalten, alle gleich groß (16 dp Radius, Fläche
-    `onSurface` 6 %, 8 dp Abstand): Symbol + Bezeichnung, darunter der Wert. Gefühlt, Regen (oder
-    Schnee) der nächsten Stunden, Wind, Luftfeuchte, UV-Index des Tages (bei Sicht unter 5 km
-    stattdessen die Sicht), nächster Sonnenauf- oder -untergang. Symbole sind gezeichnete Icons
-    (Material Rounded), keine Emoji: das Emoji bleibt dem Wetterzustand vorbehalten. Eine
-    einzelne letzte Kachel nimmt die ganze Zeile.
+    `onSurface` 6 %, 8 dp Abstand): Symbol + Bezeichnung, darunter der Wert, und am Boden eine
+    kleine Grafik aus derselben Messung. **Gefühlt**: „5° kälter“ / „wie gemessen“ (die Zahl
+    selbst steht im Hero), Ring = gemessen, Punkt = gefühlt in seiner Temperaturfarbe.
+    **Regen** (oder Schnee) der nächsten Stunden und **Luftfeuchte**: schmaler Füllbalken.
+    **Wind**: Balken bis 90 km/h, heller weiter bis zu den Böen, Zeile „Böen 32 km/h“ nur, wenn
+    sie stärker sind (eine Richtung gibt es in den Daten nicht, also kein Pfeil). **UV-Index** des
+    Tages: Skala 0–11+ in den fünf WHO-Stufen mit Markierung und dem Wort der Stufe (bei Sicht
+    unter 5 km stattdessen die **Sicht** als Balken bis 10 km). **Sonne**: Bogen von Auf- bis
+    Untergang über einer Horizontlinie, gestrichelt, wo sie noch hingeht, mit der Sonne als Punkt;
+    nachts wartet der Punkt blass am Aufgang. Kachel-Symbole sind Material Rounded. Eine einzelne
+    letzte Kachel nimmt die ganze Zeile.
   * **5. Anziehen** (eigener Schalter): die Teile als eine Reihe ruhiger Chips in Akzent-Tönung,
     ohne Überschrift und ohne Satz. Sie bricht nur um, wenn sie muss.
     Zuletzt eine leise Zeile, **„Blöcke ein- und ausblenden“** (48 dp Ziel, Farbe
