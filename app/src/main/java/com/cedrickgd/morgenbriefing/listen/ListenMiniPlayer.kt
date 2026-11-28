@@ -20,6 +20,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -77,6 +78,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -244,13 +246,22 @@ private fun RowScope.PlayerContent(state: ListenState, onToggle: () -> Unit, onC
             .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(
-            text = statusLine(state, strings),
-            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // The longest line that fits whole: "LIEST VOR · NOCH ETWA 2 MIN.", else "NOCH ETWA 2 MIN.", never cut mid-word.
+        val statusStyle = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp)
+        val measurer = rememberTextMeasurer(cacheSize = 8)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val lines = statusLines(state, strings)
+            val width = constraints.maxWidth
+            val line = lines.firstOrNull { measurer.measure(it, statusStyle, maxLines = 1, softWrap = false).size.width <= width }
+                ?: lines.last()
+            Text(
+                text = line,
+                style = statusStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         val marquee = state.speaking && !reduceMotion
         Text(
             text = state.title.orEmpty(),
@@ -328,6 +339,17 @@ private fun Modifier.marqueeFadeArea(): Modifier = this
 
 /** Width of the fade zone left of the title (inside the 12 dp gap next to the badge). */
 private val MarqueeFade = 12.dp
+
+/**
+ * The status line from long to short, for a player that is narrow: the whole line, then the time
+ * left alone (it changes, the status does not), then the status alone.
+ */
+internal fun statusLines(state: ListenState, strings: ListenStrings): List<String> {
+    val full = statusLine(state, strings)
+    val status = statusLine(state.copy(estimatedSeconds = 0), strings)
+    val rest = full.removePrefix(status).removePrefix(" · ")
+    return listOf(full, rest, status).filter { it.isNotBlank() }.distinct()
+}
 
 /** "LIEST VOR · NOCH ETWA 3 MIN." */
 internal fun statusLine(state: ListenState, strings: ListenStrings): String {

@@ -114,4 +114,18 @@ class ListenLanguagesTest {
         assertEquals("PAUSIERT", statusLine(ListenState(paused = true), de))
         assertEquals("PREPARING THE VOICE", statusLine(ListenState(speaking = true, preparing = true, estimatedSeconds = 90), en))
     }
+
+    @Test
+    fun `a narrow player drops the status before the time left, never cutting a word`() {
+        val de = ListenStrings.of(AppLanguage.DE)
+        val reading = ListenState(speaking = true, estimatedSeconds = 120, progress = 0f)
+        assertEquals(listOf("LIEST VOR · NOCH ETWA 2 MIN.", "NOCH ETWA 2 MIN.", "LIEST VOR"), statusLines(reading, de))
+        // Without an estimate there is only the status.
+        assertEquals(listOf("PAUSIERT"), statusLines(ListenState(paused = true), de))
+        for (lang in AppLanguage.entries) {
+            val lines = statusLines(reading, ListenStrings.of(lang))
+            assertEquals("$lang", 3, lines.size)
+            assertTrue("$lang", lines[0].length > lines[1].length)
+        }
+    }
 }
