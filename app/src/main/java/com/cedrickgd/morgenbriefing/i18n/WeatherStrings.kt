@@ -403,7 +403,7 @@ interface WeatherStrings {
         override fun heat(temp: String) = "Bis $temp – viel trinken und die Mittagssonne meiden."
         override fun uv(index: Int) = "UV-Index bis $index – Sonnencreme und Kopfbedeckung nicht vergessen."
 
-        override val noWeatherTitle = "☀️ Dein Daily Briefing"
+        override val noWeatherTitle = "☀️ Dein Morgenbriefing"
         override val noWeatherText = "Wetter gerade nicht erreichbar – öffne die App für ein Update."
         override val noWeatherBigText = "🌦️ Das Wetter ließ sich gerade nicht laden – in der App gibt's gleich ein Update."
         override fun notificationTitle(emoji: String, temp: String, place: String, feels: String) =
@@ -662,7 +662,7 @@ interface WeatherStrings {
         override fun heat(temp: String) = "Up to $temp – drink plenty and avoid the midday sun."
         override fun uv(index: Int) = "UV index up to $index – don't forget sunscreen and a hat."
 
-        override val noWeatherTitle = "☀️ Your Daily Briefing"
+        override val noWeatherTitle = "☀️ Your morning briefing"
         override val noWeatherText = "Weather unavailable right now – open the app for an update."
         override val noWeatherBigText = "🌦️ The weather couldn't be loaded just now – the app will have an update shortly."
         override fun notificationTitle(emoji: String, temp: String, place: String, feels: String) =
@@ -927,7 +927,7 @@ interface WeatherStrings {
         override fun heat(temp: String) = "Jusqu'à $temp – bois beaucoup et évite le soleil de midi."
         override fun uv(index: Int) = "Indice UV jusqu'à $index – n'oublie pas la crème solaire et un chapeau."
 
-        override val noWeatherTitle = "☀️ Ton Daily Briefing"
+        override val noWeatherTitle = "☀️ Ton briefing du matin"
         override val noWeatherText = "Météo indisponible pour le moment – ouvre l'appli pour la mettre à jour."
         override val noWeatherBigText = "🌦️ La météo n'a pas pu être chargée – l'appli la mettra à jour dans un instant."
         override fun notificationTitle(emoji: String, temp: String, place: String, feels: String) =
@@ -1192,7 +1192,7 @@ interface WeatherStrings {
         override fun heat(temp: String) = "Hasta $temp – bebe mucho y evita el sol del mediodía."
         override fun uv(index: Int) = "Índice UV de hasta $index – no olvides la crema solar y algo para la cabeza."
 
-        override val noWeatherTitle = "☀️ Tu Daily Briefing"
+        override val noWeatherTitle = "☀️ Tu resumen matinal"
         override val noWeatherText = "El tiempo no está disponible ahora – abre la app para actualizar."
         override val noWeatherBigText = "🌦️ No se pudo cargar el tiempo – la app lo actualizará en un momento."
         override fun notificationTitle(emoji: String, temp: String, place: String, feels: String) =
@@ -1472,7 +1472,7 @@ interface WeatherStrings {
         override fun heat(temp: String) = "Fino a $temp – bevi molto ed evita il sole di mezzogiorno."
         override fun uv(index: Int) = "Indice UV fino a $index – non dimenticare crema solare e cappello."
 
-        override val noWeatherTitle = "☀️ Il tuo Daily Briefing"
+        override val noWeatherTitle = "☀️ Il tuo briefing del mattino"
         override val noWeatherText = "Meteo non disponibile al momento – apri l'app per aggiornare."
         override val noWeatherBigText = "🌦️ Non è stato possibile caricare il meteo – l'app lo aggiornerà a breve."
         override fun notificationTitle(emoji: String, temp: String, place: String, feels: String) =

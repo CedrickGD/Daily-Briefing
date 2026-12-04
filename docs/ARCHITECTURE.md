@@ -1,4 +1,4 @@
-# Daily Briefing – Architektur
+# Matuta: Architektur
 
 Android-App für alle: Wetter („Vor der Tür“, Tagesverlauf, was anziehen) und Nachrichten aus
 gefolgten Kategorien, Unterthemen, Suchen und Orten – über 22 Länder in 11 Sprachen (Region und

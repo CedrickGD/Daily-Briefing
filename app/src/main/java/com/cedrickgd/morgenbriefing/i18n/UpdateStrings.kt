@@ -14,7 +14,7 @@ interface UpdateStrings {
     /** "Zuletzt geprüft: heute um 14:32"; [day] is "heute", "gestern" or a short date. */
     fun checkedAt(day: String, time: String): String
 
-    /** "Update verfügbar: Daily Briefing 1.2.0" */
+    /** "Update verfügbar: Matuta 1.2.0" */
     fun availableTitle(version: String): String
     val availableText: String
 
@@ -53,7 +53,7 @@ interface UpdateStrings {
         override val neverChecked = "Noch nicht geprüft"
         override val checkedJustNow = "Zuletzt geprüft: gerade eben"
         override fun checkedAt(day: String, time: String) = "Zuletzt geprüft: $day um $time"
-        override fun availableTitle(version: String) = "Update verfügbar: Daily Briefing $version"
+        override fun availableTitle(version: String) = "Update verfügbar: Matuta $version"
         override val availableText = "Tippe, um es unter Einstellungen → App zu installieren."
     }
 
@@ -81,7 +81,7 @@ interface UpdateStrings {
         override val neverChecked = "Not checked yet"
         override val checkedJustNow = "Last checked: just now"
         override fun checkedAt(day: String, time: String) = "Last checked: $day at $time"
-        override fun availableTitle(version: String) = "Update available: Daily Briefing $version"
+        override fun availableTitle(version: String) = "Update available: Matuta $version"
         override val availableText = "Tap to install it under Settings → App."
     }
 
@@ -109,7 +109,7 @@ interface UpdateStrings {
         override val neverChecked = "Pas encore vérifié"
         override val checkedJustNow = "Dernière vérification : à l'instant"
         override fun checkedAt(day: String, time: String) = "Dernière vérification : $day à $time"
-        override fun availableTitle(version: String) = "Mise à jour disponible : Daily Briefing $version"
+        override fun availableTitle(version: String) = "Mise à jour disponible : Matuta $version"
         override val availableText = "Touche pour l'installer sous Réglages → Appli."
     }
 
@@ -137,7 +137,7 @@ interface UpdateStrings {
         override val neverChecked = "Aún sin comprobar"
         override val checkedJustNow = "Última comprobación: ahora mismo"
         override fun checkedAt(day: String, time: String) = "Última comprobación: $day a las $time"
-        override fun availableTitle(version: String) = "Actualización disponible: Daily Briefing $version"
+        override fun availableTitle(version: String) = "Actualización disponible: Matuta $version"
         override val availableText = "Toca para instalarla en Ajustes → App."
     }
 
@@ -165,7 +165,7 @@ interface UpdateStrings {
         override val neverChecked = "Non ancora controllato"
         override val checkedJustNow = "Ultimo controllo: adesso"
         override fun checkedAt(day: String, time: String) = "Ultimo controllo: $day alle $time"
-        override fun availableTitle(version: String) = "Aggiornamento disponibile: Daily Briefing $version"
+        override fun availableTitle(version: String) = "Aggiornamento disponibile: Matuta $version"
         override val availableText = "Tocca per installarlo in Impostazioni → App."
     }
 }

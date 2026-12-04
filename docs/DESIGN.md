@@ -1,4 +1,4 @@
-# Daily Briefing – Designsprache „Morgenglas“
+# Matuta: Designsprache „Morgenglas“
 
 Ziel: Die App soll sich anfühlen wie ein ruhiger, lebendiger Morgenhimmel, über dem Inhalte als
 **Glas** schweben – von oben bis ganz unten, auf jeder Seite. Kein flacher Hintergrund, keine

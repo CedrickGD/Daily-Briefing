@@ -6,11 +6,11 @@
   Default (this folder) = English; values-de, values-fr, values-es, values-it translate it.
 -->
 <resources>
-    <string name="app_name" translatable="false">Daily Briefing</string>
+    <string name="app_name" translatable="false">Matuta</string>
     <string name="channel_morning_name">Morning briefing</string>
     <string name="channel_morning_desc">Your daily briefing with weather and news</string>
     <string name="channel_sync_name">Updating</string>
     <string name="channel_sync_desc">A short notice while the briefing is loading</string>
     <string name="channel_updates_name">App updates</string>
-    <string name="channel_updates_desc">Lets you know when a new version of Daily Briefing is ready</string>
+    <string name="channel_updates_desc">Lets you know when a new version of Matuta is ready</string>
 </resources>

@@ -34,7 +34,7 @@ object UpdateNotifications {
         NotificationManagerCompat.from(context).createNotificationChannel(channel)
     }
 
-    /** "Update verfügbar: Daily Briefing 1.2.0" in [lang]; tapping opens the app. Skips when blocked. */
+    /** "Update verfügbar: Matuta 1.2.0" in [lang]; tapping opens the app. Skips when blocked. */
     fun showAvailable(context: Context, release: ReleaseInfo, lang: AppLanguage) {
         if (!Notifications.canPost(context)) {
             Log.i(TAG, "Notifications are blocked, not announcing ${release.tag}")

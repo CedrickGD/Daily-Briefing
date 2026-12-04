@@ -89,8 +89,8 @@ class UpdateTextTest {
         assertEquals("42%", UpdateText.percent(0.429f, AppLanguage.EN))
         assertEquals("Can't reach GitHub – are you online?", UpdateText.errorMessage(UpdateError.NETWORK, AppLanguage.EN))
         val strings = UpdateStrings.of(AppLanguage.EN)
-        assertEquals("Update available: Daily Briefing 2.1.0", strings.availableTitle("2.1.0"))
-        assertEquals("Update verfügbar: Daily Briefing 2.1.0", UpdateStrings.of(AppLanguage.DE).availableTitle("2.1.0"))
+        assertEquals("Update available: Matuta 2.1.0", strings.availableTitle("2.1.0"))
+        assertEquals("Update verfügbar: Matuta 2.1.0", UpdateStrings.of(AppLanguage.DE).availableTitle("2.1.0"))
     }
 
     @Test

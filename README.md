@@ -1,10 +1,12 @@
-# Daily Briefing
+# Matuta
+
+*Früher hieß die App „Daily Briefing“, davor „Morgenbriefing“.*
 
 **Dein Tag auf einen Blick:** das Wetter vor der Tür und die Nachrichten aus deinen Themen –
 aus jedem Land, in deiner Sprache, **werbefrei in der App gelesen**. Alles läuft auf deinem
 Handy: kein Konto, kein Server, keine Cloud, keine KI, keine Tokens.
 
-*Daily Briefing is a free Android news and weather app: follow categories and sub-topics (e.g.
+*Matuta is a free Android news and weather app: follow categories and sub-topics (e.g.
 Finance → Stock market, Trading, Crypto), search any subject, follow the local news of any place
 on earth, and read full articles inside the app without ads. Interface in English, German,
 French, Spanish and Italian; news about 22 countries in 11 languages, region and language
@@ -52,18 +54,18 @@ Mehr dazu: [Architektur](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md)
 ### 1. App installieren
 
 1. Unter **[Releases](https://github.com/CedrickGD/Daily-Briefing/releases)** die neueste
-   `DailyBriefing-vX.Y.Z.apk` herunterladen.
+   `Matuta-vX.Y.Z.apk` herunterladen.
 2. Die Datei öffnen. Fragt Android nach „Unbekannte Apps installieren“, für Browser bzw.
    „Eigene Dateien“ **Zulassen** wählen und die Installation bestätigen.
 3. Beim ersten Start **App-Sprache**, **Nachrichten-Region** und **Nachrichten-Sprache** wählen, **Benachrichtigungen
    erlauben** (ab Android 13) und **deinen Ort** wählen.
 
 Spätere Versionen findet die App selbst (siehe [Updates](#updates)). Wer noch das alte
-„Morgenbriefing“ installiert hat, bekommt Daily Briefing als normales Update – alle
+„Morgenbriefing“ installiert hat, bekommt Matuta als normales Update, alle
 Einstellungen bleiben erhalten.
 
 > Lieber den neuesten Entwicklungsstand? Jeder Build auf `main` legt unter **Actions → Android →
-> Artefakt `dailybriefing-debug-apk`** eine Debug-Version ab. Sie heißt
+> Artefakt `matuta-debug-apk`** eine Debug-Version ab. Sie heißt
 > `com.cedrickgd.morgenbriefing.debug` und lässt sich parallel zur normalen App installieren.
 
 ### 2. Themen und Quellen anpassen
@@ -82,7 +84,7 @@ Einstellungen bleiben erhalten.
 
 Damit One UI die App morgens nicht schlafen legt:
 
-**Einstellungen → Apps → Daily Briefing → Akku → „Nicht eingeschränkt“**
+**Einstellungen → Apps → Matuta → Akku → „Nicht eingeschränkt“**
 
 Die App bietet unter **Einstellungen** zusätzlich „Akku-Optimierung aus“ an (System-Dialog).
 
@@ -150,7 +152,7 @@ git push origin v2.0.0
 ```
 
 Der Workflow **Android** testet, baut die signierte APK und veröffentlicht
-`DailyBriefing-v2.0.0.apk` als GitHub-Release – aber nur, wenn die Signatur-Secrets hinterlegt
+`Matuta-v2.0.0.apk` als GitHub-Release, aber nur, wenn die Signatur-Secrets hinterlegt
 sind (eine anders signierte APK ließe sich nicht als Update installieren). Tags mit Bindestrich
 (`v2.1.0-beta1`) werden als Vorabversion markiert.
 
@@ -236,7 +238,7 @@ sie in den Einstellungen ab.
 
 ## Lizenz
 
-Daily Briefing steht ab Version 3.6.0 unter der **GNU General Public License v3.0** (siehe
+Matuta steht ab Version 3.6.0 unter der **GNU General Public License v3.0** (siehe
 [LICENSE](LICENSE)). Grund: Die natürlichen Stimmen laufen über sherpa-onnx 1.13.8, und dessen
 Sprachbibliothek enthält espeak-ng, das unter GPL-3.0 steht. Der vollständige Quellcode jeder
 Version liegt in diesem Repo.

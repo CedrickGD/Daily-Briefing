@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "DailyBriefing"
+rootProject.name = "Matuta"
 include(":app")

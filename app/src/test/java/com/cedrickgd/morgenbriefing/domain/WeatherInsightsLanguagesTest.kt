@@ -60,7 +60,7 @@ class WeatherInsightsLanguagesTest {
         assertEquals("🧥 Jacket first, T-shirt from midday, no umbrella.", n.bigText.lines()[2])
 
         val noWeather = WeatherInsights.notification(null, emptyList(), en)
-        assertEquals("☀️ Your Daily Briefing", noWeather.title)
+        assertEquals("☀️ Your morning briefing", noWeather.title)
         assertEquals("Weather unavailable right now – open the app for an update.", noWeather.text)
         assertEquals("📰 Your news is waiting in the app.", noWeather.bigText.lines().last())
     }

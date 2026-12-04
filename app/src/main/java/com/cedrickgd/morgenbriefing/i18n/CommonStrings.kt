@@ -49,7 +49,7 @@ interface CommonStrings {
     }
 
     private object De : CommonStrings {
-        override val appName = "Daily Briefing"
+        override val appName = "Matuta"
         override val back = "Zurück"
         override val close = "Schließen"
         override val cancel = "Abbrechen"
@@ -68,7 +68,7 @@ interface CommonStrings {
     }
 
     private object En : CommonStrings {
-        override val appName = "Daily Briefing"
+        override val appName = "Matuta"
         override val back = "Back"
         override val close = "Close"
         override val cancel = "Cancel"
@@ -87,7 +87,7 @@ interface CommonStrings {
     }
 
     private object Fr : CommonStrings {
-        override val appName = "Daily Briefing"
+        override val appName = "Matuta"
         override val back = "Retour"
         override val close = "Fermer"
         override val cancel = "Annuler"
@@ -106,7 +106,7 @@ interface CommonStrings {
     }
 
     private object Es : CommonStrings {
-        override val appName = "Daily Briefing"
+        override val appName = "Matuta"
         override val back = "Atrás"
         override val close = "Cerrar"
         override val cancel = "Cancelar"
@@ -125,7 +125,7 @@ interface CommonStrings {
     }
 
     private object It : CommonStrings {
-        override val appName = "Daily Briefing"
+        override val appName = "Matuta"
         override val back = "Indietro"
         override val close = "Chiudi"
         override val cancel = "Annulla"

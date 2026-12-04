@@ -77,7 +77,7 @@ class MorningContentTest {
         assertEquals("📰 Markets rally", en.bigText.lines().last())
 
         val fr = morningText(null, emptyList(), AppLanguage.FR)
-        assertEquals("☀️ Ton Daily Briefing", fr.title)
+        assertEquals("☀️ Ton briefing du matin", fr.title)
         assertTrue(fr.bigText.contains("📰 Tes infos t'attendent dans l'appli."))
 
         val es = morningText(WeatherFixtures.summerThunder, emptyList(), AppLanguage.ES)

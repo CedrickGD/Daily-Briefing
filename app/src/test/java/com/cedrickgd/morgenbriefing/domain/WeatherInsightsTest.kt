@@ -116,12 +116,12 @@ class WeatherInsightsTest {
     @Test
     fun `notification without weather still works`() {
         val n = WeatherInsights.notification(null, listOf("Euro fällt auf Jahrestief"), AppLanguage.DE)
-        assertEquals("☀️ Dein Daily Briefing", n.title)
+        assertEquals("☀️ Dein Morgenbriefing", n.title)
         assertEquals("Euro fällt auf Jahrestief", n.text)
         assertTrue(n.bigText.lines().last().startsWith("📰 Euro fällt auf Jahrestief"))
 
         val empty = WeatherInsights.notification(null, emptyList(), AppLanguage.DE)
-        assertEquals("☀️ Dein Daily Briefing", empty.title)
+        assertEquals("☀️ Dein Morgenbriefing", empty.title)
         assertTrue(empty.text.isNotBlank())
         assertEquals("📰 Die Nachrichten warten in der App.", empty.bigText.lines().last())
     }
